@@ -1,3 +1,4 @@
 fecha,origen,nuevas,corpus_antes,corpus_despues,resena_mas_reciente,bodegas_con_novedad,respuestas_nuevas
 2026-07-07,carga inicial (panel web),10972,0,10972,2026-07-06,41,0
 2026-11-24,api,1255,10972,12227,2026-11-24,34,12
+2026-12-02,api,43,12227,12270,2026-12-01,18,3

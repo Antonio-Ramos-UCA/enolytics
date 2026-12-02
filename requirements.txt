@@ -28,3 +28,4 @@ fpdf2==2.8.7
 # Reconstrucción forzada 24/11/2026: la primera actualización automática del corpus
 # (10.972 → 12.227 reseñas) se publicó en el repositorio, pero Cloud siguió sirviendo los
 # CSV anteriores. Tocar este fichero es lo que obliga a rehacer el entorno entero.
+# redespliegue automatico: corpus actualizado el 02/12/2026 (+43 reseñas). Tocar este fichero fuerza a Streamlit Cloud a rehacer el entorno.
