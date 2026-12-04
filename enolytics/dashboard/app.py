@@ -775,6 +775,37 @@ def panel_idiomas(res: pd.DataFrame, an: pd.DataFrame, ambito: str) -> None:
                 )
 
 
+MIN_RESENAS_INTERANUAL = 20  # por ventana de 12 meses, para que la flecha no sea ruido
+
+
+@st.cache_data
+def _fecha_corte_corpus():
+    """Fecha de la reseña más reciente del corpus: la referencia de «los últimos 12 meses»."""
+    res = cargar_resenas()
+    if res.empty or "fecha" not in res.columns:
+        return None
+    return pd.to_datetime(res["fecha"], errors="coerce", utc=True).max()
+
+
+def variacion_interanual_nota(res: pd.DataFrame, corte=None) -> dict | None:
+    """Nota media de los 12 meses hasta `corte` frente a los 12 anteriores.
+
+    Devuelve None si falta la fecha o si alguna de las dos ventanas tiene menos de
+    MIN_RESENAS_INTERANUAL reseñas.
+    """
+    if res.empty or "fecha" not in res.columns or corte is None or pd.isna(corte):
+        return None
+    f = pd.to_datetime(res["fecha"], errors="coerce", utc=True)
+    hace1, hace2 = corte - pd.DateOffset(years=1), corte - pd.DateOffset(years=2)
+    act = res.loc[(f > hace1) & (f <= corte), "puntuacion"]
+    pre = res.loc[(f > hace2) & (f <= hace1), "puntuacion"]
+    if len(act) < MIN_RESENAS_INTERANUAL or len(pre) < MIN_RESENAS_INTERANUAL:
+        return None
+    return {"actual": act.mean(), "previa": pre.mean(), "delta": act.mean() - pre.mean(),
+            "n_actual": len(act), "n_previa": len(pre),
+            "hasta": corte.strftime("%d/%m/%Y")}
+
+
 def ficha_reputacion(res_bod: pd.DataFrame, an_bod: pd.DataFrame, titulo: str) -> None:
     """Ficha de reputación al estilo Booking/Amazon: estrellas, resumen y aspectos."""
     if res_bod.empty:
@@ -788,8 +819,26 @@ def ficha_reputacion(res_bod: pd.DataFrame, an_bod: pd.DataFrame, titulo: str) -
 
     col_nota, col_dist = st.columns([1, 2])
     with col_nota:
-        st.metric("Valoración global", f"{res_bod['puntuacion'].mean():.2f} / 5",
-                  f"{len(res_bod)} reseñas")
+        # Variación interanual (seminario Nexus, 03/12/2026): la nota de los últimos 12 meses
+        # frente a los 12 anteriores, con la fecha de corte del corpus como referencia. Solo
+        # se muestra si las dos ventanas tienen muestra suficiente; si no, la flecha sería
+        # ruido de dos o tres reseñas.
+        var = variacion_interanual_nota(res_bod, corte=_fecha_corte_corpus())
+        if var:
+            d = round(var["delta"], 2)
+            delta = ("sin cambio en los últimos 12 meses" if d == 0 else
+                     f"{d:+.2f} en los últimos 12 meses".replace(".", ","))
+            st.metric("Valoración global", f"{res_bod['puntuacion'].mean():.2f} / 5", delta,
+                      delta_color="off" if d == 0 else "normal",
+                      help=(f"Nota de los 12 meses hasta el {var['hasta']}: "
+                            f"{var['actual']:.2f} ({var['n_actual']} reseñas), frente a "
+                            f"{var['previa']:.2f} en los 12 anteriores ({var['n_previa']} "
+                            f"reseñas)."))
+            st.caption(f"{len(res_bod)} reseñas en total")
+        else:
+            st.metric("Valoración global", f"{res_bod['puntuacion'].mean():.2f} / 5")
+            st.caption(f"{len(res_bod)} reseñas en total · sin muestra suficiente para "
+                       f"comparar con el año anterior")
     with col_dist:
         dist = rep.distribucion_estrellas(res_bod)
         for _, d in dist.iterrows():
@@ -932,13 +981,22 @@ def pintar_recomendaciones(recs: list, titulo: str, vacio: str,
     st.markdown(f"### {titulo}")
     st.caption(f"{len(recs)} recomendaciones · **{n_alta} de prioridad alta**. "
                "Generadas automáticamente cruzando las 7 inteligencias; cada una declara el dato "
-               "que la justifica y su fuente.")
+               "que la justifica, su fuente y **cuánto respaldo tiene**: "
+               "●●● evidencia fuerte (varias señales coherentes) · ●●○ moderada (una señal) · "
+               "●○○ hipótesis (plausible, sin dato propio suficiente).")
 
     def _tarjeta(r, abierta: bool) -> None:
         icono = reco.ICONO_PRIORIDAD.get(r.prioridad, "•")
-        with st.expander(f"{icono} **{r.titulo}** · _{r.inteligencia}_", expanded=abierta):
+        ev = reco.EVIDENCIA[r.evidencia]
+        with st.expander(f"{icono} **{r.titulo}** · _{r.inteligencia}_ · {ev['icono']}",
+                         expanded=abierta):
             st.markdown(f"**Diagnóstico.** {r.diagnostico}")
             st.markdown(f"**Acción propuesta.** {r.accion}")
+            st.markdown(f"**{ev['icono']} {ev['etiqueta']}** ({ev['definicion']})")
+            if r.senales:
+                st.markdown("Se apoya en: " + "; ".join(r.senales) + ".")
+            if r.supuestos:
+                st.caption("Se asume, sin haberlo medido aquí: " + "; ".join(r.supuestos) + ".")
             if r.fuente:
                 st.caption(f"Fuente: {r.fuente}")
 
@@ -1952,9 +2010,21 @@ if rol == VISTA_INTELIGENCIAS:
             n_cru = int(g["PASAJEROS_CRUCERO"].sum())
             n_esc = int(g["CRUCEROS"].sum())
 
+            # Variación interanual, solo si el año anterior también está completo.
+            d_cru = d_esc = None
+            if (anio_c - 1) in completos:
+                g0 = cruceros[cruceros["AÑO"] == anio_c - 1]
+                n_cru0, n_esc0 = int(g0["PASAJEROS_CRUCERO"].sum()), int(g0["CRUCEROS"].sum())
+                if n_cru0:
+                    d_cru = (f"{(n_cru / n_cru0 - 1) * 100:+.1f}% vs {anio_c - 1}"
+                             .replace(".", ","))
+                if n_esc0:
+                    d_esc = (f"{(n_esc / n_esc0 - 1) * 100:+.1f}% vs {anio_c - 1}"
+                             .replace(".", ","))
+
             c1, c2, c3 = st.columns(3)
-            c1.metric(f"Cruceristas en Cádiz ({anio_c})", f"{n_cru:,}".replace(",", "."))
-            c2.metric("Escalas de crucero", f"{n_esc:,}".replace(",", "."))
+            c1.metric(f"Cruceristas en Cádiz ({anio_c})", f"{n_cru:,}".replace(",", "."), d_cru)
+            c2.metric("Escalas de crucero", f"{n_esc:,}".replace(",", "."), d_esc)
 
             # Comparación con los visitantes a bodegas del Marco (ACEVIN)
             if not acevin.empty:

@@ -25,6 +25,38 @@ from dataclasses import dataclass, field
 PRIORIDADES = {"alta": 0, "media": 1, "baja": 2}
 ICONO_PRIORIDAD = {"alta": "🔴", "media": "🟠", "baja": "🟡"}
 
+# --------------------------------------------------------------------------- #
+# Nivel de evidencia (03-04/12/2026, a partir del seminario Nexus de DatosTuristicos.com)
+# --------------------------------------------------------------------------- #
+# La prioridad dice CUÁNTO IMPORTA actuar; el nivel de evidencia dice CUÁNTO RESPALDO TIENE
+# la explicación en la que se apoya la acción. Son ejes distintos: una recomendación puede ser
+# urgente y descansar en una sola señal.
+#
+# El nivel NO se elige a mano: sale del número de SEÑALES independientes que cada regla
+# declara (datos propios que apuntan en la misma dirección).
+#   · 2 o más señales coherentes → fuerte
+#   · 1 señal consistente        → moderada
+#   · ninguna señal propia        → hipótesis (relación plausible, sin dato que la sostenga)
+# Una regla puede REBAJAR su nivel (p. ej., si la señal es de ámbito nacional y no del Marco),
+# pero nunca subirlo por encima de lo que permiten sus señales.
+#
+# Los SUPUESTOS son lo que la acción da por bueno sin haberlo medido aquí. Se muestran junto a
+# la recomendación: es la diferencia entre «la evidencia apunta a X» y «la causa es X».
+EVIDENCIA = {
+    "fuerte": {"icono": "●●●", "etiqueta": "Evidencia fuerte",
+               "definicion": "varias señales coherentes"},
+    "moderada": {"icono": "●●○", "etiqueta": "Evidencia moderada",
+                 "definicion": "una señal consistente"},
+    "hipotesis": {"icono": "●○○", "etiqueta": "Hipótesis",
+                  "definicion": "relación plausible, sin dato propio suficiente"},
+}
+_RANGO_EVIDENCIA = {"hipotesis": 0, "moderada": 1, "fuerte": 2}
+
+
+def evidencia_por_senales(n: int) -> str:
+    """Nivel máximo de evidencia que permiten `n` señales independientes."""
+    return "fuerte" if n >= 2 else "moderada" if n == 1 else "hipotesis"
+
 
 @dataclass
 class Recomendacion:
@@ -36,6 +68,34 @@ class Recomendacion:
     accion: str               # cómo llevarla a cabo
     fuente: str = ""          # de dónde sale el dato
     etiquetas: list = field(default_factory=list)
+    senales: list = field(default_factory=list)    # datos independientes que la respaldan
+    supuestos: list = field(default_factory=list)  # lo que la acción da por bueno sin medirlo
+    evidencia: str | None = None  # None = la que permitan las señales; solo se puede rebajar
+
+    def __post_init__(self):
+        maximo = evidencia_por_senales(len(self.senales))
+        if self.evidencia is None:
+            self.evidencia = maximo
+        elif self.evidencia not in EVIDENCIA:
+            raise ValueError(f"Nivel de evidencia desconocido: {self.evidencia!r}")
+        elif _RANGO_EVIDENCIA[self.evidencia] > _RANGO_EVIDENCIA[maximo]:
+            raise ValueError(f"«{self.titulo}»: declara evidencia {self.evidencia} con "
+                             f"{len(self.senales)} señal(es); el máximo es {maximo}.")
+
+    @property
+    def evidencia_etiqueta(self) -> str:
+        return EVIDENCIA[self.evidencia]["etiqueta"]
+
+    @property
+    def evidencia_texto(self) -> str:
+        """Una línea legible: nivel, en qué se apoya y qué se asume."""
+        e = EVIDENCIA[self.evidencia]
+        partes = [f"{e['etiqueta']} ({e['definicion']})"]
+        if self.senales:
+            partes.append("Se apoya en: " + "; ".join(self.senales) + ".")
+        if self.supuestos:
+            partes.append("Se asume, sin haberlo medido aquí: " + "; ".join(self.supuestos) + ".")
+        return " ".join(partes)
 
 
 def ordenar(recs: list[Recomendacion]) -> list[Recomendacion]:
@@ -127,7 +187,11 @@ def recomendaciones_destino(
                         "**no tiene coste** y es visible para quien consulta las reseñas antes "
                         "de decidir su visita: es la actuación de reputación de **menor coste y "
                         "mayor visibilidad** del destino."),
-                fuente="Reseñas de Google"))
+                fuente="Reseñas de Google",
+                senales=[f"{len(mudas)} bodegas sin ninguna respuesta y {criticas} críticas "
+                         f"sin contestar (reseñas de Google)"],
+                supuestos=["que responder mejora la percepción de quien lee las reseñas "
+                           "(lo sostiene la literatura, no un dato del Marco)"]))
 
     # --- 1. RETIRADA: «Ampliar y diversificar la oferta» ---
     #
@@ -171,15 +235,20 @@ def recomendaciones_destino(
                 # si el líder tiene una oferta equivalente a la nuestra, el margen está
                 # dentro de la visita, no en el número de servicios del destino.
                 comparativa = ""
+                senales = [f"{brecha:.1f} € menos por visitante que {mejor['ruta']} "
+                           f"(ACEVIN {anio_i}, {len(ing)} rutas con ingresos y visitantes)"]
                 if not _vacio(acevin_oferta) and "servicios" in acevin_oferta.columns:
                     serv = acevin_oferta.set_index("ruta")["servicios"]
                     if FOCO in serv.index and mejor["ruta"] in serv.index:
                         s_foco, s_mejor = int(serv[FOCO]), int(serv[mejor["ruta"]])
                         if abs(s_foco - s_mejor) <= max(10, 0.15 * s_mejor):
-                            comparativa = (f" Y no es cuestión de tamaño de la oferta: "
+                            comparativa = (f" Y el tamaño de la oferta no lo explica: "
                                            f"{mejor['ruta']} tiene **{s_mejor} servicios** y el "
                                            f"Marco **{s_foco}**, prácticamente los mismos. "
-                                           f"**La diferencia está dentro de la visita.**")
+                                           f"**La evidencia apunta a lo que ocurre dentro de "
+                                           f"la visita.**")
+                            senales.append(f"oferta equivalente: {s_foco} servicios frente a "
+                                           f"{s_mejor} (ACEVIN)")
                 if brecha > 10:
                     recs.append(Recomendacion(
                         prioridad="alta", inteligencia="Económica",
@@ -191,7 +260,13 @@ def recomendaciones_destino(
                         accion=("Revisar el precio de la visita (hoy por debajo del potencial), "
                                 "impulsar la venta en tienda y crear **experiencias premium** "
                                 "(catas verticales, maridajes, visitas privadas)."),
-                        fuente=f"ACEVIN {anio_i}"))
+                        fuente=f"ACEVIN {anio_i}",
+                        senales=senales,
+                        supuestos=["que la brecha se debe al precio de la visita y a la venta "
+                                   "en tienda: no hay dato del Marco que lo separe"],
+                        # Solo publican ingresos y visitantes unas pocas rutas: con tan pocos
+                        # casos, dos señales no bastan para hablar de evidencia fuerte.
+                        evidencia="moderada"))
 
     # --- 3. Déficit de captación digital (Mercado) ---
     if not _vacio(trends) and not _vacio(acevin):
@@ -209,12 +284,17 @@ def recomendaciones_destino(
                     titulo="Invertir en captación y posicionamiento digital",
                     diagnostico=(f"El Marco es **1º de España en visitantes reales**, pero **no "
                                  f"lidera el interés de búsqueda** en Google: por delante está "
-                                 f"*{lider.replace('bodegas ', '')}*. El destino convierte bien, "
-                                 f"pero tiene menos visibilidad digital que su competencia."),
+                                 f"*{lider.replace('bodegas ', '')}*. La evidencia apunta a que "
+                                 f"el destino convierte bien pero tiene menos visibilidad "
+                                 f"digital que su competencia."),
                     accion=("Reforzar SEO y contenidos del destino, campañas de búsqueda pagada "
                             "en los mercados emisores y presencia en plataformas de reserva. "
-                            "El potencial de crecimiento está en la fase de *descubrimiento*."),
-                    fuente="Google Trends + ACEVIN"))
+                            "El margen de crecimiento estaría en la fase de *descubrimiento*."),
+                    fuente="Google Trends + ACEVIN",
+                    senales=[f"interés de búsqueda por debajo de {lider.replace('bodegas ', '')} "
+                             f"(Google Trends)"],
+                    supuestos=["que los términos de búsqueda elegidos representan el interés "
+                               "por cada ruta"]))
 
     # --- 3-ter. Cruceristas: mercado cautivo a 40 minutos (Mercado) ---
     if not _vacio(cruceros) and not _vacio(acevin):
@@ -241,7 +321,11 @@ def recomendaciones_destino(
                             "y las agencias receptivas del puerto (visita + cata, 4-5 horas). "
                             "Atiende simultáneamente dos objetivos: **captar demanda nueva** y **reducir "
                             "la estacionalidad**."),
-                    fuente="Dataestur — tráfico portuario + ACEVIN"))
+                    fuente="Dataestur — tráfico portuario + ACEVIN",
+                    senales=[f"{n_cru:,}".replace(",", ".") + f" cruceristas en {anio_c}, más "
+                             f"que los visitantes de todas las bodegas (Dataestur + ACEVIN)"],
+                    supuestos=["que una parte de los cruceristas contrataría una excursión "
+                               "enoturística: no hay dato de esa conversión"]))
 
     # --- 3-bis. Demanda aérea sin conectividad directa (Mercado) ---
     if not _vacio(aereo_mercados) and not _vacio(aereo_capacidad):
@@ -262,9 +346,13 @@ def recomendaciones_destino(
                              f"asiento directo**: {paises}. La demanda **ya existe y está "
                              f"medida**; lo que falta es la conexión aérea."),
                 accion=("Llevar estos datos a la mesa de negociación con aerolíneas y con el "
-                        "Patronato de Turismo: no es una hipótesis, es **intención de viaje "
-                        "cuantificada**. Es el argumento más fuerte para abrir ruta."),
-                fuente="Dataestur — conectividad aérea"))
+                        "Patronato de Turismo: es **intención de viaje cuantificada**, el tipo "
+                        "de argumento que más pesa para abrir una ruta."),
+                fuente="Dataestur — conectividad aérea",
+                senales=[f"{total_b:,}".replace(",", ".") + " búsquedas de vuelo desde países "
+                         "sin asientos directos (Dataestur)"],
+                supuestos=["que una parte suficiente de esas búsquedas se convertiría en viajes "
+                           "si hubiera vuelo directo"]))
 
     # --- 4. Accesibilidad sensorial inexistente (Tecnológica) ---
     if not _vacio(accesibilidad):
@@ -282,7 +370,10 @@ def recomendaciones_destino(
                     accion=("Impulsar un plan conjunto de accesibilidad sensorial (audioguías, "
                             "signoguías, material en braille) y certificarlo. Además de la "
                             "inclusión, es un **factor de diferenciación** frente a otras rutas."),
-                    fuente="Auditoría de accesibilidad web"))
+                    fuente="Auditoría de accesibilidad web",
+                    senales=[f"0 de {len(acc)} webs mencionan apoyo sensorial (auditoría)"],
+                    supuestos=["que lo que la web no comunica tampoco se ofrece en la visita: "
+                               "la auditoría mide la web, no la bodega"]))
 
         # Zoom bloqueado: barrera grave y de arreglo trivial
         if not acc.empty and "zoom_permitido" in acc.columns:
@@ -298,7 +389,9 @@ def recomendaciones_destino(
                     accion=("Es una corrección **de una sola línea de código**. Comunicar a las "
                             "bodegas afectadas: quitar `user-scalable=no` y `maximum-scale=1` "
                             "de la etiqueta *viewport*."),
-                    fuente="Auditoría de accesibilidad web"))
+                    fuente="Auditoría de accesibilidad web",
+                    senales=[f"{sin_zoom} de {len(acc)} webs bloquean el zoom (comprobación "
+                             f"directa del código)"]))
 
     # --- 5. Transporte público infrautilizado (Sostenibilidad) ---
     if not _vacio(transporte) and not _vacio(acevin_demanda):
@@ -312,12 +405,20 @@ def recomendaciones_destino(
                 titulo="Promocionar el transporte público que ya existe",
                 diagnostico=(f"El **{pct_ok:.0f}% de las bodegas es accesible en transporte "
                              f"público**, pero el **{coche['valor'].iloc[0]:.0f}% de los "
-                             f"enoturistas llega en coche**. El problema no es la "
-                             f"infraestructura: es la **información y el hábito**."),
+                             f"enoturistas españoles llega en coche** (dato nacional). La "
+                             f"infraestructura no parece ser el freno; que lo sean la "
+                             f"**información y el hábito** es una hipótesis por contrastar."),
                 accion=("Publicar cómo llegar en tren/autobús en cada ficha de bodega, crear "
                         "paquetes combinados transporte+visita y señalizar las paradas. "
                         "Reduce la huella sin necesidad de inversión en infraestructura."),
-                fuente="OpenStreetMap + ACEVIN"))
+                fuente="OpenStreetMap + ACEVIN",
+                senales=[f"{pct_ok:.0f}% de las bodegas accesibles en transporte público "
+                         f"(OpenStreetMap)"],
+                supuestos=["que el reparto modal del Marco se parece al nacional de ACEVIN",
+                           "que el freno es la falta de información y no otro motivo"],
+                # El dato de llegada en coche es nacional, no del Marco: la explicación
+                # (información y hábito) no tiene ninguna señal propia.
+                evidencia="hipotesis"))
 
     # --- 6. Atributo del destino que empeora (Clientes) ---
     if not _vacio(resumen_dipa):
@@ -331,9 +432,13 @@ def recomendaciones_destino(
                     titulo=f"Frenar el deterioro de «{r['Atributo']}»",
                     diagnostico=(f"El **sentimiento** hacia **{r['Atributo']}** **empeora** con el "
                                  f"tiempo (variación {var:+.2f} puntos entre el primer y el último "
-                                 f"periodo). Es un problema estructural, no un mal año."),
+                                 f"periodo). La tendencia apunta a un problema persistente, "
+                                 f"no a un mal año."),
                     accion=_accion_atributo(r["Atributo"]),
-                    fuente="Análisis DIPA (evolución del sentimiento por atributo)"))
+                    fuente="Análisis DIPA (evolución del sentimiento por atributo)",
+                    senales=[f"el sentimiento hacia {r['Atributo']} empeora ({var:+.2f}) (DIPA)"],
+                    supuestos=["que la acción propuesta actúa sobre el motivo del deterioro: "
+                               "conviene leer las reseñas negativas antes"]))
 
     # --- 7. Atributo con desempeño crítico (Clientes) ---
     # Complementa al IPA: el cuadrante usa el nº de menciones como "importancia", lo que
@@ -342,8 +447,17 @@ def recomendaciones_destino(
     if not _vacio(tabla_ipa) and {"atributo", "desempeno"} <= set(tabla_ipa.columns):
         media = tabla_ipa["desempeno"].mean()
         criticos = tabla_ipa[tabla_ipa["desempeno"] < media - 0.5]
+        empeoran = set()
+        if not _vacio(resumen_dipa) and {"Tendencia", "Atributo"} <= set(resumen_dipa.columns):
+            empeoran = set(resumen_dipa.loc[resumen_dipa["Tendencia"] == "Empeora", "Atributo"])
         for _, r in criticos.sort_values("desempeno").iterrows():
             nota = ""
+            senales = [f"desempeño {r['desempeno']:.2f}/5, más de medio punto por debajo de "
+                       f"la media ({_menciones(r)} menciones)"]
+            if _por_impacto(r) and "Concéntrese" in str(r.get("cuadrante", "")):
+                senales.append("impacto alto en la nota global (PRCA)")
+            if r["atributo"] in empeoran:
+                senales.append("empeora con el tiempo (DIPA)")
             if _por_impacto(r) and "Concéntrese" in str(r.get("cuadrante", "")):
                 nota = (" La importancia por **impacto** (PRCA) lo sitúa en *«Concéntrese aquí»*: "
                         "aunque se mencione poco, **cuando el visitante habla de ello suele ser "
@@ -363,7 +477,10 @@ def recomendaciones_destino(
                              f"**{r['desempeno']:.2f}/5**, frente a una media de {media:.2f} en el "
                              f"resto ({_menciones(r)} menciones).{nota}"),
                 accion=_accion_atributo(r["atributo"]),
-                fuente="Sentimiento por atributo + importancia por impacto (PRCA)"))
+                fuente="Sentimiento por atributo + importancia por impacto (PRCA)",
+                senales=senales,
+                supuestos=["que la acción propuesta actúa sobre el motivo del bajo desempeño: "
+                           "conviene leer las reseñas negativas antes"]))
 
     # --- 7-bis. El análisis es sordo al visitante extranjero (Clientes / metodológica) ---
     if not _vacio(anotadas) and "segmento_idioma" in getattr(anotadas, "columns", []):
@@ -383,7 +500,9 @@ def recomendaciones_destino(
                     accion=("Ampliar el léxico de atributos a los idiomas que faltan. "
                             "Mientras la cobertura sea desigual, comparar la importancia entre "
                             "idiomas produce artefactos, no preferencias reales."),
-                    fuente="Detección de idioma sobre las reseñas"))
+                    fuente="Detección de idioma sobre las reseñas",
+                    senales=[f"{ciego:.0f}% de las reseñas internacionales sin ningún atributo "
+                             f"detectado"]))
 
     # --- 7-ter. Palanca de diferenciación: atributo DELEITADOR (Clientes) ---
     # La cara positiva del perfil higiene↔deleite: no solo dónde falla el destino, sino dónde
@@ -401,7 +520,10 @@ def recomendaciones_destino(
                              f"frente a otras rutas, más que en los atributos que se dan por supuestos."),
                 accion=(_accion_atributo(r["atributo"]) + " Y **comunicarlo en la promoción** del "
                         "destino: es un motivo de visita, no un simple 'está bien'."),
-                fuente="Perfil higiene↔deleite (PRCA)"))
+                fuente="Perfil higiene↔deleite (PRCA)",
+                senales=[f"perfil deleitador de {r['atributo']} (PRCA)"],
+                supuestos=["que comunicarlo atrae visitantes, además de satisfacer a los "
+                           "que ya vienen"]))
 
     # --- 8. Reserva online insuficiente (Tecnológica) ---
     if not _vacio(auditoria):
@@ -414,11 +536,16 @@ def recomendaciones_destino(
                     titulo="Extender la reserva online a todas las bodegas",
                     diagnostico=(f"Solo el **{pct_res:.0f}%** de las webs auditadas ofrece "
                                  f"reserva online, cuando el **63% de los enoturistas españoles "
-                                 f"reserva por internet** (ACEVIN). Se está perdiendo demanda "
-                                 f"en el canal donde el visitante decide."),
+                                 f"reserva por internet** (ACEVIN). Es probable que se esté "
+                                 f"perdiendo demanda en el canal donde el visitante decide."),
                     accion=("Acompañar a las bodegas sin reserva online a incorporar un motor "
                             "de reservas (propio o vía plataforma)."),
-                    fuente="Auditoría web + ACEVIN"))
+                    fuente="Auditoría web + ACEVIN",
+                    senales=[f"{pct_res:.0f}% de las webs con reserva online (auditoría)"],
+                    supuestos=["que el visitante del Marco reserva por internet como la media "
+                               "nacional de ACEVIN",
+                               "que la falta de reserva online hace perder visitas: no está "
+                               "medido"]))
 
     return ordenar(recs)
 
@@ -453,7 +580,10 @@ def recomendaciones_bodega(
                         "su visita. Contestar las críticas de forma cordial —reconocer, explicar "
                         "e invitar a regresar— mejora la percepción incluso de quien no escribió "
                         "la reseña."),
-                fuente="Reseñas de Google"))
+                fuente="Reseñas de Google",
+                senales=[f"0 respuestas y {n_neg} críticas de 1-2★ sin contestar"],
+                supuestos=["que responder mejora la percepción de quien lee las reseñas "
+                           "(lo sostiene la literatura, no un dato de la bodega)"]))
         elif pct < 15 and n_neg >= 10:
             recs.append(Recomendacion(
                 prioridad="media", inteligencia="Clientes",
@@ -461,7 +591,9 @@ def recomendaciones_bodega(
                 diagnostico=(f"Solo se responde al **{pct:.0f}%** de las reseñas, con "
                              f"{n_neg} críticas de 1-2★ acumuladas."),
                 accion="Priorizar la respuesta a las críticas: son las que más se leen.",
-                fuente="Reseñas de Google"))
+                fuente="Reseñas de Google",
+                senales=[f"{pct:.0f}% de reseñas respondidas y {n_neg} críticas de 1-2★"],
+                supuestos=["que responder mejora la percepción de quien lee las reseñas"]))
 
     # --- 1. PUNTOS DÉBILES CONSOLIDADOS por atributo (IPA + IPCA + DIPCA en UNA tarjeta) ---
     # Antes cada modelo generaba su propia recomendación, así que un mismo atributo débil aparecía
@@ -506,13 +638,26 @@ def recomendaciones_bodega(
                   f"Pierde terreno en «{atr}»")
         modelos = " · ".join(n for n, k in [("IPA", "ipa"), ("IPCA", "ipca"), ("DIPCA", "dipca")]
                              if k in sig)
+        # Es el caso que el seminario llama «varias señales coherentes»: cada modelo que
+        # coincide en señalar el atributo es una señal (desempeño propio, comparación con el
+        # Marco, evolución en el tiempo).
+        senales = []
+        if ipa_r is not None:
+            senales.append(f"desempeño bajo con impacto alto ({ipa_r['desempeno']:.2f}/5, IPA)")
+        if ipca_r is not None:
+            senales.append(f"por detrás del Marco (brecha {ipca_r['brecha']:+.2f}, IPCA)")
+        if dipca_r is not None:
+            senales.append("pierde terreno frente al Marco con el tiempo (DIPCA)")
         recs.append(Recomendacion(
             prioridad="alta" if es_alta else "media",
             inteligencia="Clientes" if ipa_r is not None else "Competidores",
             titulo=titulo,
             diagnostico=" ".join(partes),
             accion=_accion_atributo(atr),
-            fuente=f"Reseñas de la bodega ({modelos})"))
+            fuente=f"Reseñas de la bodega ({modelos})",
+            senales=senales,
+            supuestos=["que la acción propuesta actúa sobre el motivo: conviene leer las "
+                       "reseñas negativas de este atributo antes de actuar"]))
 
     # --- 1-bis. Palanca de diferenciación: atributo DELEITADOR (que no sea ya un problema) ---
     if not _vacio(ipa) and "perfil" in getattr(ipa, "columns", []):
@@ -527,7 +672,10 @@ def recomendaciones_bodega(
                              f"**{r['desempeno']:.2f}/5**. Es su palanca para diferenciarse."),
                 accion=(_accion_atributo(r["atributo"]) + " Y usarlo como gancho en la web y en "
                         "la comunicación de la bodega."),
-                fuente="Perfil higiene↔deleite (PRCA)"))
+                fuente="Perfil higiene↔deleite (PRCA)",
+                senales=[f"perfil deleitador de {r['atributo']} (PRCA)"],
+                supuestos=["que comunicarlo atrae visitantes, además de satisfacer a los "
+                           "que ya vienen"]))
 
     # --- 4. Reputación por debajo de la media del Marco ---
     if rating is not None and rating_marco is not None and rating < rating_marco - 0.15:
@@ -537,8 +685,10 @@ def recomendaciones_bodega(
             diagnostico=(f"Nota media **{rating:.2f}** frente a **{rating_marco:.2f}** del "
                          f"conjunto del Marco."),
             accion=("Responder a las reseñas negativas e invitar a los visitantes satisfechos "
-                    "a valorar. La nota en Google condiciona la elección del enoturista."),
-            fuente="Censo de reseñas de Google"))
+                    "a valorar. La nota en Google pesa en la elección del enoturista."),
+            fuente="Censo de reseñas de Google",
+            senales=[f"nota {rating:.2f} frente a {rating_marco:.2f} del Marco"],
+            supuestos=["que la nota en Google influye en la elección de bodega (literatura)"]))
 
     # --- 5. Madurez digital (auditoría web) ---
     if fila_auditoria is not None and bool(fila_auditoria.get("web_ok")):
@@ -549,7 +699,10 @@ def recomendaciones_bodega(
                 diagnostico=("La web no ofrece reserva online, y el **63% de los enoturistas "
                              "españoles reserva por internet** (ACEVIN)."),
                 accion="Incorporar un motor de reservas propio o vía plataforma.",
-                fuente="Auditoría web + ACEVIN"))
+                fuente="Auditoría web + ACEVIN",
+                senales=["la web no ofrece reserva online (auditoría)"],
+                supuestos=["que sus visitantes reservan por internet como la media nacional "
+                           "de ACEVIN"]))
         if not fila_auditoria.get("ingles"):
             recs.append(Recomendacion(
                 prioridad="media", inteligencia="Tecnológica",
@@ -557,7 +710,9 @@ def recomendaciones_bodega(
                 diagnostico=("No se detecta versión en inglés, pese a que una parte relevante de "
                              "las reseñas del Marco no está escrita en español."),
                 accion="Traducir al menos la información de visitas, horarios y reservas.",
-                fuente="Auditoría web"))
+                fuente="Auditoría web",
+                senales=["sin versión en inglés (auditoría)",
+                         "parte relevante de las reseñas del Marco en otros idiomas"]))
 
     # --- 6. Accesibilidad ---
     if fila_accesibilidad is not None and bool(fila_accesibilidad.get("web_ok")):
@@ -569,7 +724,8 @@ def recomendaciones_bodega(
                              "excluye a personas con baja visión."),
                 accion=("Corrección de **una línea**: eliminar `user-scalable=no` / `maximum-scale=1` "
                         "de la etiqueta *viewport*."),
-                fuente="Auditoría de accesibilidad (WCAG)"))
+                fuente="Auditoría de accesibilidad (WCAG)",
+                senales=["zoom bloqueado (comprobación directa del código)"]))
         if not fila_accesibilidad.get("imagenes_con_alt"):
             recs.append(Recomendacion(
                 prioridad="media", inteligencia="Tecnológica",
@@ -577,7 +733,9 @@ def recomendaciones_bodega(
                 diagnostico=("Más del 20% de las imágenes no tiene texto alternativo (`alt`): un "
                              "lector de pantalla no puede describirlas."),
                 accion="Describir cada imagen relevante en su atributo `alt`.",
-                fuente="Auditoría de accesibilidad (WCAG)"))
+                fuente="Auditoría de accesibilidad (WCAG)",
+                senales=["más del 20% de las imágenes sin texto alternativo (comprobación "
+                         "directa)"]))
         if not fila_accesibilidad.get("menciona_apoyo_sensorial"):
             recs.append(Recomendacion(
                 prioridad="baja", inteligencia="Tecnológica",
@@ -586,7 +744,10 @@ def recomendaciones_bodega(
                              "**Ninguna bodega del Marco lo hace**: la primera en incorporarlo "
                              "obtendría un rasgo distintivo exclusivo."),
                 accion="Incorporar audioguía o signoguía en la visita y comunicarlo en la web.",
-                fuente="Auditoría de accesibilidad"))
+                fuente="Auditoría de accesibilidad",
+                senales=["la web no menciona apoyo sensorial (auditoría)"],
+                supuestos=["que la visita tampoco lo ofrece: la auditoría mide la web",
+                           "que ofrecerlo atraería visitantes"]))
 
     # --- 7. Sostenibilidad ---
     if fila_sostenibilidad is not None:
@@ -597,7 +758,12 @@ def recomendaciones_bodega(
                 diagnostico=("La bodega no figura en el sello *Sustainable Wineries for Climate "
                              "Protection*, que sí tienen otras bodegas del Marco."),
                 accion="Estudiar la adhesión al sello: es un distintivo reconocido y comunicable.",
-                fuente="Listado oficial FEV"))
+                fuente="Listado oficial FEV",
+                senales=[],
+                supuestos=["que el sello aporta valor ante el visitante: no hay dato del Marco "
+                           "que lo muestre"]))
+        # Sin señales: no hay dato que diga que el sello atrae visitas o mejora la
+        # valoración. Es una sugerencia razonable, y por eso queda como hipótesis.
 
     # --- 8. Transporte ---
     if fila_transporte is not None and not fila_transporte.get("accesible_transporte_publico", True):
@@ -609,6 +775,8 @@ def recomendaciones_bodega(
                          f"{fila_transporte.get('dist_bus_km', '?')} km)."),
             accion=("Ofrecer traslado desde el centro urbano o acuerdos con empresas de "
                     "transporte; e indicarlo con claridad en la web."),
-            fuente="OpenStreetMap"))
+            fuente="OpenStreetMap",
+            senales=[f"parada de autobús más cercana a {fila_transporte.get('dist_bus_km', '?')} "
+                     f"km (OpenStreetMap)"]))
 
     return ordenar(recs)

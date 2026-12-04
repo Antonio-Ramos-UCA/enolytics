@@ -274,6 +274,14 @@ def generar_pdf_bodega(nombre: str, recs: list, res_bod: pd.DataFrame,
         pdf.set_text_color(*INK_SUAVE)
         pdf.multi_cell(W, 4.2, _t("   " + r.accion), markdown=True,
                        new_x="LMARGIN", new_y="NEXT")
+        ev = getattr(r, "evidencia", None)
+        if ev:
+            from enolytics.analitica.recomendaciones import EVIDENCIA
+            pdf.set_font("Helvetica", "I", 7.5)
+            linea = f"   {EVIDENCIA[ev]['etiqueta']} ({EVIDENCIA[ev]['definicion']})."
+            if getattr(r, "supuestos", None):
+                linea += " Se asume: " + "; ".join(r.supuestos) + "."
+            pdf.multi_cell(W, 3.8, _t(linea), new_x="LMARGIN", new_y="NEXT")
         pdf.ln(0.5)
     if not altas:
         parrafo("Sin recomendaciones críticas con los datos disponibles.")
@@ -434,6 +442,13 @@ def generar_guia_pdf(glosario: list, fuentes: list,
     pdf.ln(1)
     parr("Criterio metodológico: los resúmenes de reputación no se generan con IA generativa. Se componen de "
          "los datos reales agregados (mismo dato, mismo texto, siempre): reproducible y auditable.",
+         size=9, color=CAOBA)
+    parr("Nivel de evidencia: cada recomendación declara cuánto respaldo tiene la explicación en "
+         "la que se apoya. Evidencia fuerte: dos o más señales independientes y coherentes. "
+         "Moderada: una señal consistente. Hipótesis: relación plausible sin dato propio que la "
+         "sostenga. El nivel se deduce del número de señales que declara cada regla, no se asigna "
+         "a mano, y lo que la acción da por bueno sin haberlo medido se muestra como supuesto. "
+         "Por eso los textos dicen «la evidencia apunta a», nunca «la causa es».",
          size=9, color=CAOBA)
 
     # Los umbrales, declarados. Un motor de recomendaciones con los listones dichos es
