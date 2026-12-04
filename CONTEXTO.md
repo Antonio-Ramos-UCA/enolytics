@@ -359,7 +359,9 @@ Cada serie se compara con **su propia historia**:
 - **Ventanas:** los últimos 12 meses y los últimos 3 (estos, frente a los mismos meses de la
   referencia), más los 9 meses previos, solo para el tipo.
 - **Referencia:** los 24 meses anteriores.
-- **Estadístico:** z = (media − media_ref) / √(τ²/k + σ²/n). τ² es la variación real entre
+- **Estadístico:** z = (media − media_ref) / √(τ²/k + σ²/n + τ²/k_ref + σ²/n_ref) (los dos
+  últimos términos, la incertidumbre de la referencia, se añadieron el 04/12; ver «Tasa de
+  falsas alarmas» más abajo). τ² es la variación real entre
   meses (idea del gráfico p′ de Laney): sin ella, el Marco, cuyas medias mensuales varían 0,115★,
   daría falsas alarmas.
 - **Límites:** los de Shewhart, 2σ (atención) y 3σ (alerta), más |Δ| ≥ 0,10.
@@ -381,13 +383,14 @@ Cada serie se compara con **su propia historia**:
 | Marco | Normal |
 | **Delgado Zuleta** | **Alerta A02** (2,95★ frente a 4,90★) |
 | Barón | Atención A04 (cae en «Personal y trato», −0,41) |
-| Lustau, Osborne, Tradición, Gutiérrez Colosía | Oportunidad |
+| Lustau, Osborne, Tradición, Gutiérrez Colosía | Oportunidad (**tras la corrección del 04/12, solo Lustau**) |
 | 25 de 41 bodegas | Sin muestra |
 
 **Validación retrospectiva:**
 - Delgado Zuleta habría saltado en **atención en abril de 2026 y en alerta desde mayo**, sin
   interrupción.
-- Sobre 495 combinaciones de bodega y mes (2024-2026): 80,6 % normal, 6,1 % atención, 4,2 %
+- *(Cifras anteriores a la corrección del estadístico; las vigentes, en «Tasa de falsas alarmas».)*
+  Sobre 495 combinaciones de bodega y mes (2024-2026): 80,6 % normal, 6,1 % atención, 4,2 %
   alerta y 9,1 % oportunidad.
 
 **Integración:**
@@ -416,7 +419,42 @@ Cada serie se compara con **su propia historia**:
   1.288 reseñas, 4,65★). En el Resumen: 100,5 en los últimos 12 meses y 102,9 en nov 2026; el
   gráfico del Marco pasa a índice. Las fichas de bodega siguen en estrellas (el índice por bodega
   es de la fase C);
-- la tasa de falsas alarmas formal, para el artículo.
+- ~~la tasa de falsas alarmas formal~~ **Hecha el 04/12** (ver el apartado siguiente).
+
+### Tasa de falsas alarmas y corrección del estadístico (04/12, portátil)
+
+**Método** (`scripts/tasa_falsas_alarmas.py`, resultado en `datos/procesado/falsas_alarmas.csv`):
+para cada serie evaluable hoy (el Marco y 16 bodegas), 2.000 historias **sin cambio real**,
+hechas barajando meses reales de su periodo de referencia (bootstrap por bloques de meses: conserva
+el volumen, la dispersión y la variación entre meses; no la estacionalidad). Se aplica el motor tal
+cual en 12 cortes mensuales seguidos; todo lo que no sea «normal» es falsa alarma. Tarda ~15 min.
+
+**Hallazgo: el estadístico trataba la media de referencia como exacta.** El Marco salía bien
+calibrado (lo protegía el cambio mínimo de 0,10★), pero las bodegas no:
+
+| Bodegas (lecturas mensuales sin cambio real) | Antes | Corregido |
+|---|---|---|
+| Falsa atención o alerta | 7,5 % | **4,3 %** |
+| Falsa alerta | 1,5 % | **0,6 %** |
+| Falsa oportunidad | 2,8 % | **0,7 %** |
+| Bodega estable con algún aviso negativo en un año (mediana) | 29 % | **18 %** |
+| … con alguna alerta en un año (mediana) | 8 % | **3 %** |
+
+Marco, corregido: 0,8 % de lecturas con aviso negativo, 0,02 % con alerta y 8 % de años con algún
+aviso. El 4,3 % es lo esperable con dos ventanas vigiladas a 2σ.
+
+**Efecto en los datos reales (corte 01/12/2026):**
+- Delgado Zuleta sigue en alerta (z = −13); Barón, en atención (A04); Lustau, en oportunidad.
+- **Osborne, Tradición y Gutiérrez Colosía dejan de salir como oportunidad.**
+- **Validación retrospectiva** (las mismas 495 combinaciones bodega-mes, 2024-2026): 90,1 %
+  normal, 4,0 % atención, 2,8 % alerta, 3,0 % oportunidad (antes 80,6 / 6,1 / 4,2 / 9,1). Delgado
+  Zuleta salta igual que antes: atención en abril de 2026 y alerta desde mayo.
+
+**Prueba nueva:** `test_tasa_de_falsas_alarmas_acotada` (1.000 historias estables de 5 reseñas al
+mes; la fórmula antigua daba 7,2 %, la corregida 3,3 %; el límite es 5 %).
+
+**Abierto, decisión de producto:** una regla de persistencia (avisar solo si se repite dos meses
+seguidos) bajaría el 18 % anual. No se ha tocado.
 
 ## ═══ SESIÓN 2026-12-04 — FASE A DEL SEMINARIO: NIVEL DE EVIDENCIA Y VARIACIÓN INTERANUAL ═══
 

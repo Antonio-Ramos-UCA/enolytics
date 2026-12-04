@@ -20,7 +20,11 @@ Diseño (cada decisión, con su porqué)
 · **Referencia** = los 24 meses anteriores a la ventana larga. No se solapa con lo que se
   evalúa, así que una caída no «contamina» su propia vara de medir.
 · **Gráfico de control con sobredispersión.** El estadístico es
-      z = (media_ventana − media_ref) / √(τ²/k + σ²/n)
+      z = (media_ventana − media_ref) / √(τ²/k + σ²/n + τ²/k_ref + σ²/n_ref)
+  Los dos primeros términos son la incertidumbre de la ventana; los dos últimos, la de la
+  REFERENCIA, que también es una muestra (corregido el 04/12/2026: antes se trataba como
+  exacta, y la simulación sin cambios reales daba a las bodegas un 7,5 % de falsas «atención»
+  o «alerta» por lectura en vez de ~4 %; ver scripts/tasa_falsas_alarmas.py).
   σ²/n es el ruido de muestreo de n reseñas; τ² es la variación REAL entre meses (temporada,
   grupos, clima…), estimada en la referencia. Sin τ², con 300 reseñas al mes cualquier
   variación normal del Marco saltaría como alerta: las medias mensuales del Marco varían
@@ -184,7 +188,11 @@ def _ventana(vent: pd.DataFrame, ref: pd.DataFrame, k: int, tau2: float,
     if s2 is None:
         s2 = float(ref["v"].var(ddof=1))
     media = float(vent["v"].mean())
-    ee = math.sqrt(tau2 / k + s2 / n)
+    # La referencia también es una muestra: su incertidumbre entra en el error típico de la
+    # diferencia. k_ref = meses con reseñas en la referencia (24 para la ventana larga; los
+    # mismos meses del calendario de los dos años, unos 6, para la corta).
+    k_ref = max(1, int(ref["f"].dt.to_period("M").nunique()))
+    ee = math.sqrt(tau2 / k + s2 / n + tau2 / k_ref + s2 / n_ref)
     delta = media - mu0
     z = delta / ee if ee > 0 else (0.0 if delta == 0 else math.copysign(math.inf, delta))
     out.update(media=media, media_ref=mu0, delta=delta, z=z, estado=_estado(delta, z))

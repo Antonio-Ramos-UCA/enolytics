@@ -143,6 +143,24 @@ def test_indice_base_100():
     assert al.a_indice(4.5, None) is None
 
 
+
+def test_tasa_de_falsas_alarmas_acotada():
+    """Sin cambio real, una bodega pequeña no debe recibir más de un 5 % de avisos negativos.
+
+    1.000 historias estables de 5 reseñas al mes. Con la fórmula anterior al 04/12/2026, que
+    trataba la media de referencia como exacta, salía un 7,2 %; con la corregida, un 3,3 %.
+    """
+    negativos = evaluadas = 0
+    for s in range(1000):
+        d = _serie("2023-12-01", "2026-11-30", 5, 4.6, sd=0.8, semilla=1000 + s)
+        ev = al.evaluar_serie(d["fecha"], d["puntuacion"], CORTE, sigma2_previa=0.9)
+        if ev["estado"] != "sin_datos":
+            evaluadas += 1
+            negativos += ev["estado"] in ("atencion", "alerta")
+    tasa = 100 * negativos / evaluadas
+    assert evaluadas > 900 and tasa <= 5.0, f"{tasa:.1f} % de falsos avisos en {evaluadas}"
+
+
 if __name__ == "__main__":
     fallos = 0
     for nombre, f in list(globals().items()):

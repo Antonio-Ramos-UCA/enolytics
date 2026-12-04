@@ -1662,7 +1662,11 @@ UMBRALES_METODO = [
      "de los gráficos de control de Shewhart. El σ incluye la variación real entre meses, no "
      "solo el azar de tener pocas o muchas reseñas (la idea del gráfico p′ de Laney, 2002): las "
      "medias mensuales del Marco varían 0,115★, más del doble de lo que explicaría el azar, y "
-     "sin esa corrección cualquier mes normal saltaría como alerta."),
+     "sin esa corrección cualquier mes normal saltaría como alerta. También incluye la "
+     "incertidumbre de la propia referencia, que es una muestra y no un valor exacto. "
+     "Calibración (simulación con 2.000 historias sin ningún cambio real por serie): una bodega "
+     "estable recibe un aviso de atención o alerta en el 4,3 % de las lecturas mensuales y una "
+     "alerta en el 0,6 %; el Marco, en el 0,8 % y el 0,02 %."),
 ]
 
 UMBRALES_EQUIPO = [
