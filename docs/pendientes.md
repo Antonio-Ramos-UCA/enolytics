@@ -371,6 +371,12 @@
 - [x] **Sostenibilidad** — certificación FEV (4) + índice de sostenibilidad comunicada (7 ejes) + **transporte sostenible** (`transporte_sostenible.csv`, OpenStreetMap): 88% de las bodegas accesibles en transporte público. Falta (opcional): consumos estimados (agua/energía/huella).
 
 ## Dashboard y producto
+- [ ] 💡 **Ideas del seminario Nexus (DatosTuristicos.com, dic. 2026)** — ver
+  [`docs/aprendizajes_seminario_nexus_dic2026.md`](aprendizajes_seminario_nexus_dic2026.md).
+  Lo prioritario: **motor de alertas estadísticas por serie** (normal · atención · alerta ·
+  **oportunidad**), junto con la automatización mensual; **nivel de evidencia** en cada
+  recomendación (fuerte · moderada · hipótesis); y explorar la **movilidad con telefonía móvil
+  del INE** para la procedencia real del visitante.
 - [x] ✅ **Versiones fijadas en `requirements.txt`** (18/07): `streamlit==1.52.2` (antes `>=1.30`,
   abierto). Motivo: `use_container_width` (usado 25 veces) está deprecado y Streamlit Cloud podía
   romper el dashboard al actualizar solo. Ahora el despliegue es reproducible.

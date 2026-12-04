@@ -4,7 +4,10 @@
 > poder continuar desde cualquier ordenador (este proyecto está en Dropbox y se
 > sincroniza). Si retomas con Claude en otro equipo, pásale este archivo primero.
 >
-> **Última actualización:** 2026-11-26 (**rediseño cerrado** en las cinco vistas y la plataforma
+> **Última actualización:** 2026-12-04 (**fase A del seminario Nexus aplicada**: nivel de
+> evidencia en las recomendaciones y variación interanual; hallazgo de Delgado Zuleta; guía
+> para Paula. El 03/12: estudio del seminario e índices sintéticos). Antes,
+> 2026-11-26 (**rediseño cerrado** en las cinco vistas y la plataforma
 > **ya no se duerme**; el 24/11 el corpus empezó a actualizarse solo y el 25/11 se corrigió un
 > fallo de clasificación que llegó a publicarse. Sigue abierto el **problema de RGPD**: datos
 > personales en el repositorio público. Leer las sesiones del 24, 25 y 26 de noviembre)
@@ -215,6 +218,146 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
    del sector y **adaptar los contenidos de la plataforma** —atributos, ejes del IPA, textos,
    recomendaciones— a lo publicado. Hoy salen de los datos y de las UNE, no de la literatura.
    Entra como insumo del producto, no como paper. Detalle en la sesión del 26/11.
+8. **Seminario Nexus, fases B, C y D.** La fase A se terminó el 04/12.
+   - **B, la siguiente: motor de alertas** con un índice mensual del Marco. Caso de prueba:
+     Delgado Zuleta, −1,95 en un año.
+   - **C: índices sintéticos** (interés expreso de Antonio): subíndices por bodega con base 100,
+     posición y z-score, más previsión.
+   - **D: matriz de decisiones.**
+
+   Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
+
+## ═══ SESIÓN 2026-12-04 — FASE A DEL SEMINARIO: NIVEL DE EVIDENCIA Y VARIACIÓN INTERANUAL ═══
+
+Primera aplicación del seminario Nexus. El plan acordado tiene cuatro fases:
+
+| Fase | Contenido | Estado |
+|---|---|---|
+| A | Nivel de evidencia y regla de lenguaje, variación interanual | **Hecha** |
+| B | Motor de alertas e índice mensual del Marco | Siguiente |
+| C | Subíndices por bodega y previsión | Pendiente; hablar antes con Paula |
+| D | Matriz de decisiones del enoturismo | Pendiente; hablar antes con Paula |
+
+La actualización automática del 1/12 funcionó: commit `40f20a8`, 43 reseñas nuevas.
+
+### Nivel de evidencia (`analitica/recomendaciones.py`)
+
+- `Recomendacion` tiene ahora dos campos nuevos:
+  - `senales`: los datos propios e independientes que la respaldan;
+  - `supuestos`: lo que la acción da por bueno sin haberlo medido aquí.
+- `evidencia` se deduce del número de señales: dos o más es fuerte, una es moderada y cero es
+  hipótesis. Una regla puede rebajarla, nunca subirla, y `__post_init__` lo impide.
+- Las 25 reglas tienen sus señales y supuestos asignados.
+- Rebajas declaradas, cada una con su motivo comentado:
+  - ingreso por visitante → moderada (muy pocas rutas con dato);
+  - transporte público → hipótesis (el dato de llegada en coche es nacional);
+  - sello FEV → hipótesis (sin señales).
+- Con los datos reales salen:
+  - destino: 1 fuerte («Organización y reserva»: IPA + PRCA + DIPA), 11 moderadas y 1
+    hipótesis;
+  - las 42 fichas de bodega: 31 fuertes, 141 moderadas y 37 hipótesis.
+- Dónde se ve:
+  - en la plataforma, ●●● / ●●○ / ●○○ en el título de cada tarjeta, y al abrirla en qué se
+    apoya y qué se asume;
+  - en el PDF de bodega, una línea bajo cada actuación;
+  - en la guía PDF, un párrafo que explica el criterio.
+- **Regla de lenguaje**: se reescribieron seis frases que afirmaban una causa. Por ejemplo, «es
+  un problema estructural» pasó a «la tendencia apunta a…», y se quitó «no es una hipótesis» de
+  la recomendación de rutas aéreas.
+
+### Variación interanual (`dashboard/app.py`)
+
+Casi todas las cifras salen de auditorías hechas una sola vez y no tienen con qué compararse.
+Solo se añadió donde hay historia:
+- **Valoración global** del Marco y de cada bodega: los 12 meses hasta la fecha de corte del
+  corpus frente a los 12 anteriores, con un mínimo de 20 reseñas en cada periodo
+  (`MIN_RESENAS_INTERANUAL`). Tienen muestra 14 de 42 bodegas.
+- **Cruceristas y escalas** frente al año anterior completo.
+
+### ⚠️ Hallazgo: Delgado Zuleta
+
+Su nota histórica es 4,68, pero en los últimos 12 meses ha caído **−1,95**: de 4,91 (43
+reseñas) a 2,95 (21 reseñas, 10 de ellas de 1★). Las críticas de 2026 hablan de visitas
+canceladas sin devolución, reservas no confirmadas, grupos de unas 60 personas y un cambio de
+personal en las visitas. Ninguna recomendación lo detecta, porque comparan con la media
+histórica. **Es el caso de prueba de la fase B**: el motor de alertas tiene que hacerlo saltar.
+
+### Pruebas
+
+Se ejecutó la app entera con `streamlit.testing` (AppTest), el Resumen, las 7 inteligencias y
+las 42 fichas de bodega. No hubo ninguna excepción y todos los PDF se generaron bien.
+
+### Otros entregables de la sesión
+
+- Guía de instalación en Windows para que **Paula** trabaje en la plataforma:
+  `docs/colaboracion/Guia para trabajar en ENOLYTICS - Paula.{md,pdf}`. GitHub hace de punto
+  de encuentro, Paula **no** usa la carpeta de Dropbox, y se usa Python 3.11.9.
+- Pendiente de Antonio: invitarla como colaboradora en GitHub y compartirle `BIBLIOGRAFIA/` y
+  `NORMAS UNE/` en Dropbox en modo «puede ver».
+
+## ═══ SESIÓN 2026-12-03 — SEMINARIO NEXUS (DATOSTURISTICOS.COM) E ÍNDICES SINTÉTICOS ═══
+
+Sesión de estudio, sin cambios en el código. **Nada commiteado**: quedan modificados
+`docs/pendientes.md` (enlace al documento del seminario, al principio de «Dashboard y producto»)
+y sin seguimiento `docs/aprendizajes_seminario_nexus_dic2026.md` y la carpeta
+`SEMINARIO NEXUS DIC 2026/`. Esa carpeta (44 MB, un `.docx` con 18 capturas) **no se debe
+commitear**: pesa mucho y el repositorio es público. Al cerrar, `origin/main` estaba al día con
+el último commit (`f75d29f`).
+
+### 1. El seminario
+
+Seminario web de Nexus «Datos turísticos powered by IA», impartido por los fundadores de
+DatosTuristicos.com. Todo está en `docs/aprendizajes_seminario_nexus_dic2026.md`: la plataforma
+(cuadros provinciales con estadística oficial, el IDT con base 100, ranking y z-score, y un PDF
+con IA opcional) y su método (escalera información → inteligencia → predicción → recomendación;
+alertas estadísticas por serie normal/atención/alerta/**oportunidad**; evidencia
+fuerte/moderada/hipótesis; catálogo de factores E01…; objetivos O01–O08; matriz de decisiones
+MD01–MD08). El documento compara con lo que ENOLYTICS ya hace y ordena las propuestas: **primero
+el motor de alertas**, luego el nivel de evidencia en las recomendaciones y después la fuente de
+movilidad del INE (telefonía móvil) para la procedencia real del visitante.
+
+### 2. Índices sintéticos: lo que dicen nuestros datos
+
+A Antonio le interesan especialmente los índices. Antes de proponer nada se miraron los datos.
+Correlaciones de Spearman sobre 41 bodegas:
+
+| Par | ρ |
+|---|---|
+| nota media – sentimiento medio | **0,73** |
+| madurez digital – accesibilidad – sostenibilidad (entre sí) | **0,42–0,46** |
+| bloque de reputación – bloque de web | **≈ 0** |
+| volumen de reseñas – nota | **−0,43** |
+
+**Consecuencia:** no conviene un índice único, sino **subíndices**: reputación (nota y
+sentimiento), preparación de la oferta (digital, accesibilidad y sostenibilidad) y visibilidad
+(el volumen, aparte, porque en el bloque de reputación anularía la nota). Cada uno llevaría base
+100 (100 = media del Marco), posición k/41 y z-score. Hay **7 bodegas con menos de 30 reseñas**
+(una con 2): requieren una media bayesiana o quedar fuera del ranking.
+
+**Índice mensual del Marco**, al estilo del IDT: es viable. Desde 2022 entran entre 52 y 310
+reseñas al mes (mediana 104). Sería la serie natural del motor de alertas.
+
+**⚠️ Corrección:** el Marco frente a las 37 rutas de ACEVIN **no es viable con lo extraído
+hoy**. `visitantes_rutas.csv` solo tiene 6 rutas por año, `ingresos_rutas.csv` 3 y
+`oferta_rutas.csv` 37. Ya está corregido en el apartado 5.2 del documento del seminario.
+
+**Cautelas acordadas para discutir con Paula:**
+- **Un ranking de bodegas con nombres no debe ir a la vista pública**, porque la app no pide
+  login. Cada bodega vería su posición en su ficha, y la vista pública solo la distribución.
+- La **robustez**: recalcular con otras ponderaciones y normalizaciones y mostrar el rango de
+  posiciones. La referencia es el *Handbook on Constructing Composite Indicators* (OCDE y JRC,
+  2008). Puede dar para un artículo o un TFM.
+
+**Siguiente paso propuesto, no empezado (Antonio cerró la sesión):** un prototipo en un script
+con salida a Excel, con los subíndices por bodega, el índice mensual y la robustez, **antes de
+tocar la app**.
+
+### 3. Sigue abierto desde el 19/11
+
+El plan de Daniela, ya enviado, dice que la plataforma «no desagrega por procedencia». No es
+exacto: `app.py` tiene una tabla de menciones y sentimiento hispano frente a internacional,
+aunque no el IPA segmentado. Está propuesto corregirlo con una nota a Daniela, y Antonio no ha
+decidido todavía.
 
 ## ═══ SESIÓN 2026-11-26 — SE CIERRA EL REDISEÑO Y LA PLATAFORMA DEJA DE DORMIRSE ═══
 
