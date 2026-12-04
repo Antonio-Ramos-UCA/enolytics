@@ -1003,10 +1003,10 @@ def panel_alertas_destino() -> None:
                                f"({_num_es(base, 2)}★) y multiplicada por 100. Por encima de "
                                f"100, mejor valorado que en {anio}. Las notas se concentran "
                                "cerca de 5★, así que el índice se mueve poco: un punto equivale "
-                               f"a unas {_num_es(base / 100, 3)}★.")
+                               f"a unas {_num_es(base / 100, 3)}★. En el gráfico, la zona "
+                               "sombreada son los últimos 12 meses.")
             fig = figura_serie_alerta(r["fecha"], r["puntuacion"], {**marco, "corte_ts": corte},
-                                      f"Índice mensual de valoración del Marco ({anio} = 100; "
-                                      "sombreado: últimos 12 meses)", base=base)
+                                      f"Índice mensual del Marco ({anio} = 100)", base=base)
             if fig is not None:
                 st.plotly_chart(fig, use_container_width=True)
         if not atr.empty:
