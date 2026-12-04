@@ -4,7 +4,8 @@
 > poder continuar desde cualquier ordenador (este proyecto está en Dropbox y se
 > sincroniza). Si retomas con Claude en otro equipo, pásale este archivo primero.
 >
-> **Última actualización:** 2026-12-04 (**fase A del seminario Nexus aplicada**: nivel de
+> **Última actualización:** 2026-12-04, cierre en el portátil (**fase A publicada y comprobada
+> en la web** tras un Reboot; fase B en su rama, sin publicar). Antes, ese mismo día (**fase A del seminario Nexus aplicada**: nivel de
 > evidencia en las recomendaciones y variación interanual; hallazgo de Delgado Zuleta; guía
 > para Paula. El 03/12: estudio del seminario e índices sintéticos). Antes,
 > 2026-11-26 (**rediseño cerrado** en las cinco vistas y la plataforma
@@ -219,54 +220,48 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
    recomendaciones— a lo publicado. Hoy salen de los datos y de las UNE, no de la literatura.
    Entra como insumo del producto, no como paper. Detalle en la sesión del 26/11.
 8. **Seminario Nexus, fases B, C y D.** La fase A se terminó el 04/12.
-   - **B, la siguiente: motor de alertas** con un índice mensual del Marco. Caso de prueba:
-     Delgado Zuleta, −1,95 en un año.
+   - **B: motor de alertas. Hecha el 04/12** en la rama `fase-b-alertas`, **sin publicar**.
+     Caso de prueba: Delgado Zuleta, −1,95 en un año (salta en alerta).
    - **C: índices sintéticos** (interés expreso de Antonio): subíndices por bodega con base 100,
      posición y z-score, más previsión.
    - **D: matriz de decisiones.**
 
    Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
 
-## ═══ 👉 PARA EL PORTÁTIL — LEER PRIMERO (escrito el 04/12/2026 por la tarde, desde el iMac) ═══
+## ═══ 👉 ESTADO AL CERRAR EL 04/12/2026 (portátil) — LEER PRIMERO ═══
 
-**Contexto en una línea:** esta tarde, en el iMac, se hizo la **fase B (motor de alertas)** en
-una **rama nueva** y no se pudo subir a GitHub. El iMac tiene sesión de `gh` con la cuenta
-`antoniorramosenolytics` (solo lectura), y Antonio no recordaba la contraseña de
-`Antonio-Ramos-UCA` para cambiarla. **El push se hace desde el portátil**, que tiene la
-credencial en el llavero.
+**La fase A está publicada y comprobada en la web. La fase B sigue sin publicar**, en su rama.
 
-**Qué hacer, en orden:**
+**Lo que se hizo en el portátil:**
+1. **Push hecho** sin pedir contraseña: `main` (fase A), la rama `fase-b-alertas` y la marca
+   `v1-fase-A` ya están en GitHub.
+2. `docs/bibliografia_wos_metodo_nexus.md` **queda fuera de git** (en `.gitignore`, como
+   `PAPER NEXUS/`), por decisión de Antonio. El cambio está en la rama `fase-b-alertas`:
+   llegará a `main` con la fase B.
+3. **Fallo en la web tras publicar:** «Prioridades de actuación» daba `AttributeError` en
+   `reco.EVIDENCIA`. El código estaba bien. Streamlit Cloud recargó `app.py`, pero mantenía en
+   memoria la versión antigua de `recomendaciones.py`. **Se arregló con un Reboot**, que hizo
+   Antonio desde share.streamlit.io (cuenta `antonio-ramos-uca` → ⋮ → Reboot).
+4. **Comprobado en la web después del Reboot:** las tarjetas muestran el nivel de evidencia
+   (●●○ …) y la ficha de Delgado Zuleta muestra 4,68 / 5 con «↓ −1,95 en los últimos 12 meses».
 
-1. **Comprobar que Dropbox ha terminado de sincronizar**, también `.git`:
-   - `git branch --show-current` tiene que decir `fase-b-alertas`.
-   - `git log --oneline --decorate -4` tiene que mostrar arriba el commit «CONTEXTO: instrucciones
-     para el portátil…», después `0d01906` y `1fe7af9` (la fase B), y debajo
-     `75ed94b (tag: v1-fase-A, main)`.
-   - Si no coincide, Dropbox no ha terminado: esperar. Si los archivos salen de 0 bytes, pedir
-     «Hacer disponible sin conexión».
-2. **Push** (Antonio ya lo ha autorizado para esto):
-   `git push origin main fase-b-alertas v1-fase-A`
-   - Sube `main` con la **fase A** (2 commits pendientes desde esta mañana), y **Streamlit Cloud
-     la publica**. Después, comprobar en la web el nivel de evidencia en las tarjetas.
-   - Sube la rama `fase-b-alertas` y la marca `v1-fase-A`, solo como copia: la web no cambia.
-   - Si pide usuario o contraseña, **parar** y avisar a Antonio.
-3. **La fase B NO se publica todavía.** Fusionar `fase-b-alertas` en `main` solo cuando Antonio
-   lo pida. Antes la ha visto en local y le ha gustado, pero no ha dado la orden de publicar.
+**⚠️ Regla para cada publicación:** después de cada push a `main` que toque más archivos que
+`app.py`, **hacer Reboot en Streamlit Cloud** y mirar la web. Claude no puede hacerlo: el navegador
+no tiene la sesión de Streamlit. Mejora propuesta, sin decidir: que `app.py` recargue sus módulos
+al arrancar. Se publicaría junto con la fase B.
 
 **Decisiones pendientes de Antonio:**
-- `docs/bibliografia_wos_metodo_nexus.md` está **sin seguimiento en git**: no está commiteado
-  ni ignorado. Su §6 describe la aportación del artículo, y el repositorio es público. La
-  recomendación es dejarlo fuera, en `.gitignore`, como `PAPER NEXUS/`.
-- Cuándo publicar la fase B.
+- Cuándo publicar la fase B: fusionar `fase-b-alertas` en `main`, push y Reboot.
+- Si se añade la recarga de módulos para no tener que reiniciar la web.
 - Más adelante, recuperar la contraseña de `Antonio-Ramos-UCA` (github.com/password_reset)
   para poder hacer push también desde el iMac.
 
-**Dónde está cada cosa de hoy:** sesión «2026-12-04 (tarde)» justo debajo de este bloque
-(versiones, fase B, artículo). El borrador del artículo está en `PAPER NEXUS/` (fuera de git).
+**Dónde está cada cosa de hoy:** sesión «2026-12-04 (tarde)» más abajo (versiones, fase B,
+artículo). El borrador del artículo está en `PAPER NEXUS/` (fuera de git).
 
 ## ═══ AL RETOMAR (escrito el 04/12/2026, al pasar del Mac de sobremesa al portátil) ═══
 
-**1. Primero, el push pendiente.** Hay **2 commits sin subir**: `520465c` (la fase A) y
+**1. ~~Primero, el push pendiente.~~ HECHO el 04/12 desde el portátil (ver el bloque de arriba).** Había **2 commits sin subir**: `520465c` (la fase A) y
 `75ed94b` (la documentación). Desde el Mac de sobremesa el push falló, porque su llavero no
 tiene credencial de la cuenta **Antonio-Ramos-UCA**; la sesión de `gh` de ese Mac es de otra
 cuenta, `antoniorramosenolytics`, que solo tiene permiso de lectura.
