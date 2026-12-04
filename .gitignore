@@ -33,6 +33,8 @@ NORMAS UNE/
 # Material de investigación sin publicar (borrador del artículo del modelo DEPA): el repositorio
 # es público y el artículo todavía no se ha enviado. Se queda en Dropbox.
 PAPER NEXUS/
+# La bibliografía del método (su §6 describe la aportación del artículo): mismo motivo.
+docs/bibliografia_wos_metodo_nexus.md
 
 # Capturas del seminario Nexus (un .docx de 44 MB): pesa demasiado y no es código.
 SEMINARIO NEXUS DIC 2026/
