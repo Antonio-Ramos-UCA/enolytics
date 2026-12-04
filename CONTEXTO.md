@@ -241,9 +241,8 @@ cuenta, `antoniorramosenolytics`, que solo tiene permiso de lectura.
   de evidencia en las tarjetas y la caída de Delgado Zuleta en su ficha.
 
 **2. Lo siguiente, por orden:**
-1. ~~**Fase B del seminario: motor de alertas.**~~ **Hecha el 04/12 por la tarde, SIN
-   COMMITEAR** (ver la sesión «Fase B» más abajo). Antes del commit, Antonio tiene que verla en
-   la app local y decidir si se publica.
+1. ~~**Fase B del seminario: motor de alertas.**~~ **Hecha el 04/12 por la tarde**, en la
+   **rama `fase-b-alertas`** (ver la sesión «Fase B» más abajo y el bloque «Versiones»).
 2. Corregir en ese documento la matriz del objetivo O01: **faltan MD03** (conectividad
    terrestre → alternativas ferroviarias y por carretera) **y MD07** (crisis económica de un
    mercado emisor → diversificar mercados).
@@ -272,7 +271,26 @@ esto queda aquí para que viaje con Dropbox:
 
 ## ═══ SESIÓN 2026-12-04 (tarde) — WOS, BORRADOR DEL ARTÍCULO Y FASE B: MOTOR DE ALERTAS ═══
 
-Sesión en el iMac de sobremesa. **Nada commiteado.**
+Sesión en el iMac de sobremesa.
+
+### ⚠️ Versiones: hay una rama nueva
+
+Antonio pidió un «guardar como»: conservar la versión actual y trabajar en una nueva.
+- **`v1-fase-A`**: marca (tag) sobre `75ed94b`, la versión con la fase A. Para volver a ella
+  exactamente: `git checkout v1-fase-A`.
+- **`main`**: sin cambios. Es la rama que **publica Streamlit Cloud**, así que la web no cambia
+  hasta fusionar.
+- **`fase-b-alertas`**: la rama de trabajo, con la fase B. **La carpeta de Dropbox quedó en esta
+  rama.** Comprobarlo con `git branch --show-current` antes de tocar nada.
+- **Para publicar la fase B:** fusionar `fase-b-alertas` en `main` y hacer push. Solo con
+  permiso de Antonio y desde el portátil.
+- **Push pendiente:** `main` (2 commits de la fase A), la rama `fase-b-alertas` y la marca
+  `v1-fase-A` (`git push origin main fase-b-alertas v1-fase-A`).
+- **Fuera de git**, en `.gitignore` porque el repositorio es público:
+  - `PAPER NEXUS/`, el artículo sin enviar;
+  - `SEMINARIO NEXUS DIC 2026/`.
+- **Sin decidir:** `docs/bibliografia_wos_metodo_nexus.md`. Su §6 describe la aportación del
+  artículo.
 
 ### 1. Bibliografía y artículo
 
