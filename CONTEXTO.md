@@ -5,7 +5,7 @@
 > sincroniza). Si retomas con Claude en otro equipo, pásale este archivo primero.
 >
 > **Última actualización:** 2026-12-04, cierre en el portátil (**fase A publicada y comprobada
-> en la web** tras un Reboot; fase B en su rama, sin publicar). Antes, ese mismo día (**fase A del seminario Nexus aplicada**: nivel de
+> en la web** tras un Reboot; **fase B publicada y comprobada**, marca `v2-fase-B`). Antes, ese mismo día (**fase A del seminario Nexus aplicada**: nivel de
 > evidencia en las recomendaciones y variación interanual; hallazgo de Delgado Zuleta; guía
 > para Paula. El 03/12: estudio del seminario e índices sintéticos). Antes,
 > 2026-11-26 (**rediseño cerrado** en las cinco vistas y la plataforma
@@ -220,7 +220,7 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
    recomendaciones— a lo publicado. Hoy salen de los datos y de las UNE, no de la literatura.
    Entra como insumo del producto, no como paper. Detalle en la sesión del 26/11.
 8. **Seminario Nexus, fases B, C y D.** La fase A se terminó el 04/12.
-   - **B: motor de alertas. Hecha el 04/12** en la rama `fase-b-alertas`, **sin publicar**.
+   - **B: motor de alertas. Hecha y publicada el 04/12** (marca `v2-fase-B`).
      Caso de prueba: Delgado Zuleta, −1,95 en un año (salta en alerta).
    - **C: índices sintéticos** (interés expreso de Antonio): subíndices por bodega con base 100,
      posición y z-score, más previsión.
@@ -230,7 +230,7 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 
 ## ═══ 👉 ESTADO AL CERRAR EL 04/12/2026 (portátil) — LEER PRIMERO ═══
 
-**La fase A está publicada y comprobada en la web. La fase B sigue sin publicar**, en su rama.
+**Las fases A y B están publicadas y comprobadas en la web.**
 
 **Lo que se hizo en el portátil:**
 1. **Push hecho** sin pedir contraseña: `main` (fase A), la rama `fase-b-alertas` y la marca
@@ -244,19 +244,28 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
    Antonio desde share.streamlit.io (cuenta `antonio-ramos-uca` → ⋮ → Reboot).
 4. **Comprobado en la web después del Reboot:** las tarjetas muestran el nivel de evidencia
    (●●○ …) y la ficha de Delgado Zuleta muestra 4,68 / 5 con «↓ −1,95 en los últimos 12 meses».
+5. **Fase B publicada**, por orden de Antonio: fusión directa (fast-forward) de `fase-b-alertas`
+   en `main`, marca **`v2-fase-B`** sobre `1a94e3d`, push y último Reboot. **Comprobado en la web:**
+   - Resumen: panel «🚨 Qué ha cambiado · hasta nov 2026». Marco normal (4,68★ frente a
+     4,64★); bodegas: 1 alerta, 1 atención, 4 oportunidad, 10 normal, 25 sin muestra.
+   - Delgado Zuleta: primera recomendación «Investigar la caída de la valoración» (●●○, regla
+     de precaución) y panel en 🔴 Alerta.
+   - Barón: 🟡 Atención, en recuperación (4,74★ en 12 meses; 4,89★ en los últimos 3).
+   - Las 7 inteligencias, Simulador y Guía cargan sin errores.
 
-**Reboot tras publicar: deja de hacer falta con la fase B.** Hecho el 04/12 en la rama
-`fase-b-alertas`: al empezar cada visita, `app.py` (`_revisar_modulos_propios`) mira si algún
+**Reboot tras publicar: ya no hace falta** (desde la fase B). Al empezar cada visita, `app.py` (`_revisar_modulos_propios`) mira si algún
 archivo del paquete `enolytics` ha cambiado en disco. Si ha cambiado, descarta todos los módulos
 propios y la caché de datos y los vuelve a cargar. Comprobado con AppTest simulando una
 publicación de `recomendaciones.py`. La primera visita después de publicar tarda unos segundos más.
-- **La publicación de la fase B todavía necesita un Reboot**, porque la web aún no lleva el
-  arreglo. Después: mirar la web, sin reiniciar.
-- Claude no puede hacer el Reboot: el navegador no tiene la sesión de Streamlit. Lo hace Antonio
-  en share.streamlit.io → ⋮ → Reboot.
+- Tras publicar, basta con mirar la web. La publicación de la fase B fue la última con Reboot.
+- Si alguna vez hiciera falta: Claude no puede hacer el Reboot, porque el navegador no tiene la
+  sesión de Streamlit. Lo hace Antonio en share.streamlit.io → ⋮ → Reboot.
+
+**Ramas:** decidido por Antonio el 04/12: **se vuelve a trabajar en `main`**, y la carpeta de
+Dropbox queda en `main`. La rama `fase-b-alertas` queda como copia, ya fusionada. **Para la fase C
+se abrirá una rama nueva**, como con la B. Lo que esté en `main` es lo que publica la web.
 
 **Decisiones pendientes de Antonio:**
-- Cuándo publicar la fase B: fusionar `fase-b-alertas` en `main`, push y Reboot.
 - Más adelante, recuperar la contraseña de `Antonio-Ramos-UCA` (github.com/password_reset)
   para poder hacer push también desde el iMac.
 
