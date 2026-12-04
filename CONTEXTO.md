@@ -288,7 +288,8 @@ cuenta, `antoniorramosenolytics`, que solo tiene permiso de lectura.
 **2. Lo siguiente, por orden:**
 1. ~~**Fase B del seminario: motor de alertas.**~~ **Hecha el 04/12 por la tarde**, en la
    **rama `fase-b-alertas`** (ver la sesión «Fase B» más abajo y el bloque «Versiones»).
-2. Corregir en ese documento la matriz del objetivo O01: **faltan MD03** (conectividad
+2. ~~Corregir en ese documento la matriz del objetivo O01~~ **Hecho el 04/12** (copiado de la
+   captura 17 del seminario): **faltaban MD03** (conectividad
    terrestre → alternativas ferroviarias y por carretera) **y MD07** (crisis económica de un
    mercado emisor → diversificar mercados).
 3. **Fases C y D** (índices sintéticos por bodega, previsión y matriz de decisiones del

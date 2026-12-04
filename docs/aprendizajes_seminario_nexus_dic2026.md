@@ -190,10 +190,16 @@ restricción de las políticas de recuperación», es decir, como límite, no co
 |---|---|---|---|---|
 | MD01 | Disminuyen los viajeros | Reducción de la intención turística | Descenso persistente | Plan de recuperación del mercado emisor |
 | MD02 | ídem | Reducción de conectividad aérea | Accesibilidad insuficiente próximos meses | Negociar rutas y frecuencias |
+| MD03 | ídem | Reducción de conectividad terrestre | Restricciones persistentes | Mejorar alternativas ferroviarias y por carretera |
 | MD04 | ídem | Precios relativos elevados | Pérdida continuada de demanda | Revisar posicionamiento y calidad-precio |
 | MD05 | ídem | Presencia digital insuficiente | Interés potencial recuperable | Reforzar promoción y comercialización |
 | MD06 | ídem | Pérdida de atractivo del producto | Deterioro estructural | Renovar y adaptar el producto |
-| MD08 | ídem | **Causa indeterminada** | Pronóstico desfavorable | **Intensificar la investigación y adoptar medidas preventivas reversibles** |
+| MD07 | **Deterioro de un mercado emisor** | Crisis económica del emisor | Recuperación improbable a corto plazo | Diversificar mercados y adaptar la oferta |
+| MD08 | Disminuyen los viajeros | **Causa indeterminada** | Pronóstico desfavorable | **Intensificar la investigación y adoptar medidas preventivas reversibles** |
+
+Filas completas según la diapositiva del seminario (captura 17 de `SEMINARIO NEXUS DIC 2026/`);
+MD03 y MD07 se añadieron el 04/12/2026. **MD07 es la única fila con otro diagnóstico**: no parte
+de que bajen los viajeros en conjunto, sino de que se deteriora **un** mercado emisor.
 
 Lo notable: la decisión depende **a la vez** del factor respaldado por la evidencia y de la
 predicción, y existe una fila para cuando **no se sabe la causa**.
