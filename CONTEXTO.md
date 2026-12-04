@@ -227,6 +227,129 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 
    Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
 
+## ═══ AL RETOMAR (escrito el 04/12/2026, al pasar del Mac de sobremesa al portátil) ═══
+
+**1. Primero, el push pendiente.** Hay **2 commits sin subir**: `520465c` (la fase A) y
+`75ed94b` (la documentación). Desde el Mac de sobremesa el push falló, porque su llavero no
+tiene credencial de la cuenta **Antonio-Ramos-UCA**; la sesión de `gh` de ese Mac es de otra
+cuenta, `antoniorramosenolytics`, que solo tiene permiso de lectura.
+- Se sube desde el **portátil**, que siempre ha tenido la credencial.
+- Antes del push hay que comprobar que **Dropbox ha terminado de sincronizar**:
+  `git log --oneline -3` tiene que mostrar `75ed94b` arriba.
+- **Este bloque está sin commitear**: hacer commit de `CONTEXTO.md` y luego el push.
+- Al subirlo, Streamlit Cloud publica la fase A. Después hay que comprobar en la web el nivel
+  de evidencia en las tarjetas y la caída de Delgado Zuleta en su ficha.
+
+**2. Lo siguiente, por orden:**
+1. ~~**Fase B del seminario: motor de alertas.**~~ **Hecha el 04/12 por la tarde, SIN
+   COMMITEAR** (ver la sesión «Fase B» más abajo). Antes del commit, Antonio tiene que verla en
+   la app local y decidir si se publica.
+2. Corregir en ese documento la matriz del objetivo O01: **faltan MD03** (conectividad
+   terrestre → alternativas ferroviarias y por carretera) **y MD07** (crisis económica de un
+   mercado emisor → diversificar mercados).
+3. **Fases C y D** (índices sintéticos por bodega, previsión y matriz de decisiones del
+   enoturismo): hablarlas antes con Paula.
+4. **Paula como colaboradora:** invitarla en GitHub cuando pase su usuario, enviarle la guía
+   PDF (`docs/colaboracion/`) y compartirle `BIBLIOGRAFIA/` y `NORMAS UNE/` en Dropbox en modo
+   «puede ver».
+5. **Token de GitHub con caducidad**, que sigue pendiente. Configurarlo también en el Mac de
+   sobremesa si se vuelve a trabajar allí.
+6. Sigue abierto desde el 19/11: el plan de Daniela dice que la plataforma «no desagrega por
+   procedencia», y no es exacto. ¿Se le envía una nota?
+7. El resto del backlog, sin cambios: **RGPD** (nombres de autor en el repositorio público,
+   punto 0 de §7), precios A/B, SABI y bibliografía del sector.
+
+**3. Cómo trabaja Antonio con Claude.** La memoria de Claude es de cada ordenador, así que
+esto queda aquí para que viaje con Dropbox:
+- **Commit solo cuando Antonio lo pide** («haz el commit»), y **push solo con su permiso**. El
+  repositorio es público: nada con datos de personas, y `docs/tfg/` no se sube.
+- En material de TFG, **no usar «tesis»**: es un TFG. Usar «idea central» o «argumento».
+- No dar por enviado nada a un estudiante si Antonio no lo confirma.
+- Explicar los términos técnicos (commit, push…) cuando salgan: Antonio no es programador.
+- Antes de proponer, mirar los datos reales. Corregir en voz alta lo que resulte inexacto.
+- Si los archivos salen de 0 bytes, es que Dropbox los tiene «solo en línea»: pedir
+  «Hacer disponible sin conexión» y esperar a que descargue, también `.git`.
+
+## ═══ SESIÓN 2026-12-04 (tarde) — WOS, BORRADOR DEL ARTÍCULO Y FASE B: MOTOR DE ALERTAS ═══
+
+Sesión en el iMac de sobremesa. **Nada commiteado.**
+
+### 1. Bibliografía y artículo
+
+- `docs/bibliografia_wos_metodo_nexus.md`: literatura de la WOS que respalda cada pieza del
+  método del seminario. El §6 comprueba el hueco de la «matriz de decisión»:
+  - **Ya publicado:** gráficos de control sobre reseñas por atributo (Kim y Kwak, 2023), de la
+    IPA a respuestas de gestión (Koçak y Kaya, 2026) y el problema «del indicador a la acción»
+    (Saufi et al., 2026).
+  - **No encontrado:** la clasificación de la evidencia causal, la actuación condicionada a la
+    evidencia y a la previsión, y la regla de precaución.
+- `PAPER NEXUS/borrador_articulo_v0.md`: el **modelo DEPA** (diagnóstico → evidencia → previsión
+  → actuación). **Decidido:** artículo de MÉTODO, con Jerez solo como aplicación, y no se envía
+  sin validación. La bodega del caso va anonimizada («Bodega A»).
+- Descarga de PDF de la WOS: pedida y pausada a mitad (Antonio interrumpió). Desde la terminal,
+  Elsevier y MDPI devuelven 403.
+
+### 2. Fase B: motor de alertas (`enolytics/analitica/alertas.py`, nuevo)
+
+Cada serie se compara con **su propia historia**:
+- **Ventanas:** los últimos 12 meses y los últimos 3 (estos, frente a los mismos meses de la
+  referencia), más los 9 meses previos, solo para el tipo.
+- **Referencia:** los 24 meses anteriores.
+- **Estadístico:** z = (media − media_ref) / √(τ²/k + σ²/n). τ² es la variación real entre
+  meses (idea del gráfico p′ de Laney): sin ella, el Marco, cuyas medias mensuales varían 0,115★,
+  daría falsas alarmas.
+- **Límites:** los de Shewhart, 2σ (atención) y 3σ (alerta), más |Δ| ≥ 0,10.
+- **Mínimos:** 20, 10 y 30 reseñas. Sin muestra el estado es «sin datos», no «normal».
+- **Contracción de la varianza de cada bodega hacia la del Marco** (30 reseñas ficticias).
+  Corrige las falsas alarmas de bodegas con casi todo 5★, que daban σ ≈ 0 y z = −∞.
+- **Corte:** el último mes completo. El día 1 el mes en curso tiene una sola reseña.
+- **Tipos:**
+  - A01, caída reciente;
+  - A02, deterioro en el último año (sin muestra reciente);
+  - A03, tendencia persistente;
+  - A04, en recuperación;
+  - O01 y O02, mejora reciente o sostenida.
+
+**Resultados con los datos reales (corte 01/12/2026):**
+
+| Ámbito | Estado |
+|---|---|
+| Marco | Normal |
+| **Delgado Zuleta** | **Alerta A02** (2,95★ frente a 4,90★) |
+| Barón | Atención A04 (cae en «Personal y trato», −0,41) |
+| Lustau, Osborne, Tradición, Gutiérrez Colosía | Oportunidad |
+| 25 de 41 bodegas | Sin muestra |
+
+**Validación retrospectiva:**
+- Delgado Zuleta habría saltado en **atención en abril de 2026 y en alerta desde mayo**, sin
+  interrupción.
+- Sobre 495 combinaciones de bodega y mes (2024-2026): 80,6 % normal, 6,1 % atención, 4,2 %
+  alerta y 9,1 % oportunidad.
+
+**Integración:**
+- **Recomendaciones** (`_recs_alertas` en `recomendaciones.py`):
+  - si la nota cae y algún atributo con muestra la acompaña → actuación sobre ese atributo
+    (Barón: evidencia fuerte);
+  - si no hay ningún atributo al que atribuirla → **regla de precaución**: «Investigar la
+    caída de la valoración», solo medidas reversibles (Delgado Zuleta, evidencia moderada);
+  - si la nota aguanta pero cae un atributo → aviso por atributo.
+- **App:**
+  - panel «🚨 Qué ha cambiado» en el **Resumen**: Marco, serie mensual, 8 atributos y
+    **número** de bodegas por estado, **sin nombres**;
+  - el mismo panel en la pestaña de reseñas de **cada bodega**;
+  - parámetros nuevos en la sección 5 de la **Guía** (y su PDF).
+- **PDF:** `informe._t` ya traduce «−», «σ» y «′». Antes **se borraba el signo menos**.
+
+**Pruebas:**
+- `tests/test_alertas.py`: 10 pruebas, todas pasan. Se ejecutan con
+  `python3 tests/test_alertas.py`.
+- AppTest: 4 vistas y 42 fichas, **0 excepciones**.
+
+**Pendiente de la fase B:**
+- que Antonio la vea en local y decida el commit;
+- llevar el «índice mensual» a base 100 (hoy es la nota media mensual), que encaja con la fase C;
+- la tasa de falsas alarmas formal, para el artículo.
+
 ## ═══ SESIÓN 2026-12-04 — FASE A DEL SEMINARIO: NIVEL DE EVIDENCIA Y VARIACIÓN INTERANUAL ═══
 
 Primera aplicación del seminario Nexus. El plan acordado tiene cuatro fases:

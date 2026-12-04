@@ -1,0 +1,139 @@
+"""Pruebas del motor de alertas (fase B del seminario Nexus).
+
+Se ejecutan con `python -m pytest tests/test_alertas.py` o, sin pytest, con
+`python tests/test_alertas.py`.
+"""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from enolytics.analitica import alertas as al  # noqa: E402
+from enolytics.analitica import recomendaciones as reco  # noqa: E402
+
+CORTE = pd.Timestamp("2026-12-01")
+
+
+def _serie(desde: str, hasta: str, por_mes: int, media: float, sd: float = 0.8,
+           semilla: int = 0) -> pd.DataFrame:
+    """Reseñas sintéticas: `por_mes` notas al mes entre dos fechas, recortadas a 1-5."""
+    rng = np.random.default_rng(semilla)
+    filas = []
+    for mes in pd.date_range(desde, hasta, freq="MS"):
+        dias = rng.integers(0, 27, por_mes)
+        notas = np.clip(np.round(rng.normal(media, sd, por_mes)), 1, 5)
+        filas += [{"fecha": (mes + pd.Timedelta(days=int(d))).isoformat() + "+00:00",
+                   "puntuacion": float(n)} for d, n in zip(dias, notas)]
+    return pd.DataFrame(filas)
+
+
+def test_corte_excluye_el_mes_en_curso():
+    f = pd.Series(["2026-11-15T10:00:00+00:00", "2026-12-01T17:14:53+00:00"])
+    assert al.corte_mes_completo(f) == pd.Timestamp("2026-12-01")
+
+
+def test_serie_estable_es_normal():
+    d = _serie("2022-01-01", "2026-11-01", 30, 4.5, semilla=1)
+    ev = al.evaluar_serie(d["fecha"], d["puntuacion"], CORTE)
+    assert ev["estado"] == "normal", ev
+
+
+def test_caida_sostenida_es_alerta_persistente():
+    antes = _serie("2022-01-01", "2025-11-01", 30, 4.6, semilla=2)
+    despues = _serie("2025-12-01", "2026-11-01", 30, 3.6, semilla=3)
+    d = pd.concat([antes, despues])
+    ev = al.evaluar_serie(d["fecha"], d["puntuacion"], CORTE)
+    assert ev["estado"] == "alerta" and ev["tipo"] == "A03", ev
+
+
+def test_caida_reciente():
+    antes = _serie("2022-01-01", "2026-08-01", 30, 4.6, semilla=4)
+    despues = _serie("2026-09-01", "2026-11-01", 30, 3.4, semilla=5)
+    d = pd.concat([antes, despues])
+    ev = al.evaluar_serie(d["fecha"], d["puntuacion"], CORTE)
+    assert ev["tipo"] == "A01" and ev["estado"] in ("alerta", "atencion"), ev
+
+
+def test_mejora_es_oportunidad():
+    antes = _serie("2022-01-01", "2025-11-01", 30, 3.8, semilla=6)
+    despues = _serie("2025-12-01", "2026-11-01", 30, 4.6, semilla=7)
+    d = pd.concat([antes, despues])
+    ev = al.evaluar_serie(d["fecha"], d["puntuacion"], CORTE)
+    assert ev["estado"] == "oportunidad", ev
+
+
+def test_poca_muestra_no_es_normal_sino_sin_datos():
+    d = _serie("2022-01-01", "2026-11-01", 1, 4.5, semilla=8)  # 12 reseñas al año
+    ev = al.evaluar_serie(d["fecha"], d["puntuacion"], CORTE)
+    assert ev["estado"] == "sin_datos", ev
+
+
+def test_bodega_de_todo_cinco_no_da_falsa_alarma():
+    """Regresión: referencia con σ ≈ 0 y unas pocas reseñas de 4★ en el último año."""
+    ref = pd.DataFrame({"fecha": [f"{a}-{m:02d}-10T10:00:00+00:00"
+                                  for a in (2024, 2025) for m in range(1, 13)
+                                  for _ in range(3)],
+                        "puntuacion": 5.0})
+    ref = ref[pd.to_datetime(ref["fecha"]) < "2025-12-01"]
+    ult = pd.DataFrame({"fecha": [f"2026-{m:02d}-10T10:00:00+00:00" for m in range(1, 12)
+                                  for _ in range(2)],
+                        "puntuacion": [5.0] * 18 + [4.0] * 4})
+    d = pd.concat([ref, ult])
+    sin = al.evaluar_serie(d["fecha"], d["puntuacion"], CORTE)
+    con = al.evaluar_serie(d["fecha"], d["puntuacion"], CORTE, sigma2_previa=0.9)
+    assert sin["larga"]["z"] in (-np.inf,) or sin["estado"] in ("alerta", "atencion")
+    assert con["estado"] == "normal", con
+
+
+def test_historial_no_mira_al_futuro():
+    antes = _serie("2022-01-01", "2025-11-01", 30, 4.6, semilla=9)
+    despues = _serie("2025-12-01", "2026-11-01", 30, 3.6, semilla=10)
+    d = pd.concat([antes, despues])
+    h = al.historial(d["fecha"], d["puntuacion"], pd.Timestamp("2025-06-01"),
+                     pd.Timestamp("2025-12-01"))
+    # Hasta el corte de 01/12/2025 la caída (que empieza ese mes) no puede verse.
+    assert not h["estado"].isin(["alerta", "atencion"]).any(), h[["corte", "estado"]]
+
+
+def test_recomendacion_con_causa_indeterminada_aplica_precaucion():
+    fila = {"estado": "alerta", "tipo": "A02", "media_12m": 2.95, "ref_12m": 4.90,
+            "delta_12m": -1.95, "z_12m": -14.0, "n_12m": 21, "media_3m": None,
+            "ref_3m": None, "delta_3m": None, "z_3m": None, "n_3m": 1, "n_ref": 105,
+            "periodo_12m": "dic 2025 – nov 2026", "periodo_3m": "sep 2026 – nov 2026",
+            "periodo_ref": "dic 2023 – nov 2025"}
+    recs = reco.recomendaciones_bodega("Bodega A", alerta=fila)
+    r = [x for x in recs if "alerta" in x.etiquetas][0]
+    assert r.prioridad == "alta"
+    assert r.titulo == "Investigar la caída de la valoración"
+    assert "reversibles" in r.accion
+    assert r.evidencia == "moderada"
+
+
+def test_caso_real_delgado_zuleta():
+    """La bodega del caso de prueba debe salir en alerta con los datos reales."""
+    ruta = Path(__file__).resolve().parents[1] / "datos" / "procesado" / "resenas.csv"
+    if not ruta.exists() or ruta.stat().st_size == 0:
+        return  # datos no disponibles (p. ej., Dropbox «solo en línea»)
+    r = pd.read_csv(ruta)
+    r = r[r["puntuacion"].notna()]
+    t = al.alertas_valoracion(r, pd.Timestamp("2026-12-01"))
+    fila = t[t["ambito"] == "Bodegas Delgado Zuleta"]
+    assert not fila.empty and fila.iloc[0]["estado"] == "alerta"
+
+
+if __name__ == "__main__":
+    fallos = 0
+    for nombre, f in list(globals().items()):
+        if nombre.startswith("test_") and callable(f):
+            try:
+                f()
+                print(f"✓ {nombre}")
+            except AssertionError as e:
+                fallos += 1
+                print(f"✗ {nombre}: {e}")
+    sys.exit(1 if fallos else 0)

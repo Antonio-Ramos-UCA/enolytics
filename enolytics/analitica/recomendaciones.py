@@ -155,6 +155,94 @@ def _accion_atributo(atributo: str, por_defecto: str = "") -> str:
 
 
 # --------------------------------------------------------------------------- #
+# Alertas estadísticas → recomendaciones (fase B del seminario Nexus, 04/12/2026)
+# --------------------------------------------------------------------------- #
+# El motor de alertas (`analitica/alertas.py`) dice QUÉ ha cambiado. Aquí se decide QUÉ HACER,
+# con la regla de precaución del modelo DEPA: si la caída de la nota no se puede atribuir a
+# ningún atributo con muestra suficiente, la causa es INDETERMINADA y la recomendación es
+# investigar y adoptar solo medidas reversibles, no una receta.
+_NEG_ALERTA = ("alerta", "atencion")
+FUENTE_ALERTAS = ("Reseñas de Google · motor de alertas (cada serie frente a su propia "
+                  "historia: gráfico de control con referencia de 24 meses)")
+
+
+def _num(x: float) -> str:
+    return f"{x:.2f}".replace(".", ",")
+
+
+def _recs_alertas(ambito: str, alerta=None, alertas_atributos=None) -> list[Recomendacion]:
+    """Recomendaciones a partir de las alertas de valoración y de los atributos.
+
+    `alerta`: fila (dict) del motor para la valoración global del ámbito.
+    `alertas_atributos`: tabla del motor con una fila por atributo del ámbito.
+    """
+    from enolytics.analitica import alertas as al  # import local: evita ciclos
+
+    recs: list[Recomendacion] = []
+    neg_at = []
+    if alertas_atributos is not None and not getattr(alertas_atributos, "empty", True):
+        neg_at = [f for _, f in alertas_atributos.iterrows() if f["estado"] in _NEG_ALERTA]
+        neg_at.sort(key=lambda f: al.ESTADOS[f["estado"]]["orden"])
+
+    def _senal_atributo(f) -> str:
+        d = f["delta_12m"] if al._hay(f["delta_12m"]) else f["delta_3m"]
+        cuando = "en los últimos 12 meses" if al._hay(f["delta_12m"]) else "en los últimos 3 meses"
+        return (f"el sentimiento hacia «{f['serie']}» cae {_num(abs(d))} puntos {cuando}, "
+                f"fuera de su rango histórico")
+
+    if alerta and alerta.get("estado") in _NEG_ALERTA:
+        es_alerta = alerta["estado"] == "alerta"
+        senales = [f"la nota de los últimos 12 meses ({_num(alerta['media_12m'])}★) está fuera de "
+                   f"su rango histórico ({_num(alerta['ref_12m'])}★)"
+                   if al._hay(alerta.get("media_12m")) else
+                   f"la nota de los últimos 3 meses ({_num(alerta['media_3m'])}★) está fuera de "
+                   f"su rango histórico ({_num(alerta['ref_3m'])}★)"]
+        senales += [_senal_atributo(f) for f in neg_at]
+        if neg_at:
+            focos = ", ".join(f"«{f['serie']}»" for f in neg_at)
+            accion = (f"La caída se concentra en {focos}. "
+                      + _accion_atributo(neg_at[0]["serie"])
+                      + " Confirmarlo leyendo las reseñas críticas del periodo.")
+            titulo = f"Frenar la caída de la valoración ({neg_at[0]['serie'].lower()})"
+            supuestos = ["que la caída refleja un cambio real en la experiencia, y no solo en "
+                         "quién deja reseña"]
+        else:
+            accion = ("**Causa todavía indeterminada:** ningún atributo tiene reseñas "
+                      "suficientes para atribuirle la caída. Leer una a una las reseñas "
+                      "críticas del periodo y contrastarlas con lo que ha cambiado en la "
+                      "bodega (personal, horarios, tamaño de los grupos, precio, reservas). "
+                      "Hasta conocer la causa, adoptar **solo medidas reversibles** y "
+                      "responder a cada crítica.")
+            titulo = "Investigar la caída de la valoración"
+            supuestos = ["que la caída refleja un cambio real en la experiencia, y no solo en "
+                         "quién deja reseña",
+                         "la causa: no hay dato que la identifique todavía"]
+        recs.append(Recomendacion(
+            prioridad="alta" if es_alerta else "media", inteligencia="Clientes",
+            titulo=titulo,
+            diagnostico=al.texto_alerta(alerta, plano=True),
+            accion=accion, fuente=FUENTE_ALERTAS,
+            etiquetas=["alerta", alerta.get("tipo") or ""],
+            senales=senales, supuestos=supuestos))
+    else:
+        # La nota global aguanta, pero algún atributo cae: aviso temprano por atributo.
+        for f in neg_at:
+            recs.append(Recomendacion(
+                prioridad="alta" if f["estado"] == "alerta" else "media",
+                inteligencia="Clientes",
+                titulo=f"Vigilar «{f['serie']}»: su valoración cae",
+                diagnostico=(f"Sentimiento de los visitantes hacia «{f['serie']}», en escala "
+                             f"de 1 a 5. " + al.texto_alerta(f, escala="", plano=True)),
+                accion=_accion_atributo(f["serie"]),
+                fuente=FUENTE_ALERTAS,
+                etiquetas=["alerta", f.get("tipo") or ""],
+                senales=[_senal_atributo(f)],
+                supuestos=["que el cambio en lo que escriben los visitantes refleja un cambio "
+                           "en la experiencia"]))
+    return recs
+
+
+# --------------------------------------------------------------------------- #
 # Recomendaciones para el GESTOR DEL DESTINO
 # --------------------------------------------------------------------------- #
 def recomendaciones_destino(
@@ -162,9 +250,13 @@ def recomendaciones_destino(
     trends=None, accesibilidad=None, transporte=None, auditoria=None,
     sostenibilidad=None, resumen_dipa=None, tabla_ipa=None, respuestas=None,
     anotadas=None, aereo_mercados=None, aereo_capacidad=None, cruceros=None,
+    alerta=None, alertas_atributos=None,
 ) -> list[Recomendacion]:
-    """Genera las recomendaciones para el conjunto del Marco de Jerez."""
-    recs: list[Recomendacion] = []
+    """Genera las recomendaciones para el conjunto del Marco de Jerez.
+
+    `alerta` y `alertas_atributos`: salida del motor de alertas para el Marco (opcional).
+    """
+    recs: list[Recomendacion] = _recs_alertas("Marco de Jerez", alerta, alertas_atributos)
     FOCO = "Marco de Jerez"
 
     def _vacio(df):
@@ -557,9 +649,13 @@ def recomendaciones_bodega(
     nombre: str, ipa=None, ipca=None, dipca=None, fila_auditoria=None,
     fila_accesibilidad=None, fila_sostenibilidad=None, fila_transporte=None,
     rating=None, rating_marco=None, tasa_respuesta=None,
+    alerta=None, alertas_atributos=None,
 ) -> list[Recomendacion]:
-    """Genera las recomendaciones para una bodega concreta."""
-    recs: list[Recomendacion] = []
+    """Genera las recomendaciones para una bodega concreta.
+
+    `alerta` y `alertas_atributos`: salida del motor de alertas para esta bodega (opcional).
+    """
+    recs: list[Recomendacion] = _recs_alertas(nombre, alerta, alertas_atributos)
 
     def _vacio(x):
         return x is None or (hasattr(x, "empty") and x.empty)

@@ -27,6 +27,7 @@ from enolytics.nlp import idioma as nlp_idioma  # noqa: E402 (solo nombres; no u
 from enolytics.nlp import sentimiento as sentimiento_nlp  # noqa: E402 (solo lee el CSV)
 from enolytics.analitica import ipa as modelo_ipa  # noqa: E402
 from enolytics.analitica import recomendaciones as reco  # noqa: E402
+from enolytics.analitica import alertas as alertas_mod  # noqa: E402
 from enolytics.analitica import reputacion as rep  # noqa: E402
 from enolytics.analitica import coocurrencia as cooc  # noqa: E402
 from enolytics.analitica import competidores as competi  # noqa: E402 (solo lee CSV)
@@ -806,6 +807,160 @@ def variacion_interanual_nota(res: pd.DataFrame, corte=None) -> dict | None:
             "hasta": corte.strftime("%d/%m/%Y")}
 
 
+# --------------------------------------------------------------------------- #
+# Motor de alertas (fase B del seminario Nexus, 04/12/2026): «¿qué ha cambiado este mes?»
+# Cada serie se compara con SU PROPIA historia (ver enolytics/analitica/alertas.py).
+# Privacidad: la vista pública enseña el Marco y la DISTRIBUCIÓN de bodegas por estado, sin
+# nombres; cada bodega ve su estado solo en su ficha (mismo criterio que los índices).
+# --------------------------------------------------------------------------- #
+@st.cache_data
+def calcular_alertas():
+    """(corte, alertas de valoración del Marco y de cada bodega, alertas por atributo del Marco)."""
+    res = cargar_resenas()
+    if res.empty or "puntuacion" not in res.columns:
+        return None, pd.DataFrame(), pd.DataFrame()
+    r = res[res["puntuacion"].notna()]
+    corte = alertas_mod.corte_mes_completo(r["fecha"])
+    if corte is None:
+        return None, pd.DataFrame(), pd.DataFrame()
+    val = alertas_mod.alertas_valoracion(r, corte)
+    atr = alertas_mod.alertas_atributos(cargar_sentimiento(), corte)
+    return corte, val, atr
+
+
+@st.cache_data
+def alertas_atributos_bodega(nombre: str) -> pd.DataFrame:
+    corte, _, _ = calcular_alertas()
+    if corte is None:
+        return pd.DataFrame()
+    return alertas_mod.alertas_atributos(cargar_sentimiento(), corte, bodega=nombre)
+
+
+def alerta_de(ambito: str) -> dict | None:
+    """Fila del motor para la valoración de un ámbito (el Marco o una bodega)."""
+    _, val, _ = calcular_alertas()
+    if val.empty:
+        return None
+    sel = val[val["ambito"] == ambito]
+    return sel.iloc[0].to_dict() if not sel.empty else None
+
+
+def _icono_estado(e: str) -> str:
+    est = alertas_mod.ESTADOS.get(e, {})
+    return f"{est.get('icono', '')} {est.get('etiqueta', '')}"
+
+
+def _delta_txt(x) -> str:
+    return "—" if x is None or pd.isna(x) else f"{x:+.2f}".replace(".", ",").replace("-", "−")
+
+
+def tabla_alertas_atributos(t: pd.DataFrame) -> pd.DataFrame:
+    """Tabla legible de las alertas por atributo (solo las series con muestra)."""
+    t = t[t["estado"] != "sin_datos"]
+    return pd.DataFrame({
+        "Estado": t["estado"].map(_icono_estado),
+        "Atributo": t["serie"],
+        "Tipo": t["tipo_texto"].fillna(""),
+        "Últimos 12 meses": t["delta_12m"].map(_delta_txt),
+        "Últimos 3 meses": t["delta_3m"].map(_delta_txt),
+    })
+
+
+def figura_serie_alerta(fechas, valores, fila: dict, titulo: str, escala: str = "★"):
+    """Media mensual de los últimos 36 meses frente a la media de referencia."""
+    corte = fila.get("corte_ts")
+    m = alertas_mod.serie_mensual(fechas, valores, corte)
+    if m.empty:
+        return None
+    m = m[m.index >= (corte - pd.DateOffset(months=36))]
+    m = m[m["n"] >= 5]
+    if m.empty:
+        return None
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=m.index, y=m["media"], mode="lines+markers",
+                             line=dict(color=estilo.SERIES[0], width=2), marker=dict(size=5),
+                             customdata=m["n"],
+                             hovertemplate="%{x|%b %Y}: %{y:.2f}" + escala +
+                                           " (%{customdata} reseñas)<extra></extra>",
+                             name="Media mensual"))
+    if fila.get("ref_12m") is not None and not pd.isna(fila.get("ref_12m")):
+        fig.add_hline(y=fila["ref_12m"], line_dash="dot", line_color=estilo.INK_TENUE,
+                      annotation_text=f"referencia {fila['periodo_ref']}",
+                      annotation_position="bottom right",
+                      annotation_font=dict(size=10, color=estilo.INK_TENUE))
+    fig.add_vrect(x0=corte - pd.DateOffset(months=12), x1=corte - pd.Timedelta(days=1),
+                  fillcolor=estilo.PLANO, opacity=0.6, line_width=0, layer="below")
+    fig.update_layout(title=titulo, showlegend=False)
+    return estilo.figura(fig, alto=260, leyenda=False)
+
+
+def panel_alertas_destino() -> None:
+    """Resumen: estado del Marco, de sus atributos y distribución de bodegas por estado."""
+    corte, val, atr = calcular_alertas()
+    if corte is None or val.empty:
+        return
+    marco = alerta_de(alertas_mod.DESTINO)
+    mes = alertas_mod.periodo_texto(corte - pd.DateOffset(months=1), corte).split(" – ")[0]
+    st.markdown(f"### 🚨 Qué ha cambiado · hasta {mes}")
+    st.caption("Cada serie se compara con **su propia historia**, no con un umbral fijo: los "
+               "últimos 12 meses y los últimos 3 frente a los 24 meses anteriores (los 3 "
+               "meses, frente a los mismos meses de la referencia, para no confundir temporada "
+               "con cambio). 🟢 normal · 🟡 atención · 🔴 alerta · 🔵 oportunidad. Detalle del "
+               "método en la Guía.")
+    c1, c2 = st.columns([3, 2])
+    with c1:
+        if marco:
+            st.markdown(f"**Valoración del Marco.** {alertas_mod.texto_alerta(marco)}")
+            res = cargar_resenas()
+            r = res[res["puntuacion"].notna()]
+            fig = figura_serie_alerta(r["fecha"], r["puntuacion"], {**marco, "corte_ts": corte},
+                                      "Nota media mensual del Marco (sombreado: últimos 12 meses)")
+            if fig is not None:
+                st.plotly_chart(fig, use_container_width=True)
+        if not atr.empty:
+            st.markdown("**Los ocho atributos de la experiencia** (sentimiento, 1-5)")
+            st.dataframe(tabla_alertas_atributos(atr), use_container_width=True, hide_index=True)
+    with c2:
+        bod = val[val["ambito"] != alertas_mod.DESTINO]
+        cuenta = bod["estado"].value_counts()
+        st.markdown("**Las bodegas, por estado de su valoración**")
+        for e in ("alerta", "atencion", "oportunidad", "normal", "sin_datos"):
+            n = int(cuenta.get(e, 0))
+            if n:
+                st.markdown(f"{_icono_estado(e)}: **{n}**")
+        st.caption(f"Sin muestra suficiente = menos de {alertas_mod.MIN_N_LARGA} reseñas en "
+                   f"los últimos 12 meses o de {alertas_mod.MIN_N_REFERENCIA} en la referencia. "
+                   "**Cada bodega ve su estado en su propia ficha**: aquí no se publican "
+                   "nombres.")
+
+
+def panel_alerta_bodega(nombre: str, res_bod: pd.DataFrame) -> None:
+    """Ficha de bodega: su estado, su serie mensual y sus atributos en alerta."""
+    corte, _, _ = calcular_alertas()
+    fila = alerta_de(nombre)
+    if corte is None or fila is None:
+        return
+    st.markdown("#### 🚨 Qué ha cambiado")
+    st.markdown(alertas_mod.texto_alerta(fila))
+    if fila["estado"] == "sin_datos":
+        st.caption(f"Para evaluar la evolución hacen falta al menos "
+                   f"{alertas_mod.MIN_N_LARGA} reseñas en los últimos 12 meses y "
+                   f"{alertas_mod.MIN_N_REFERENCIA} en los 24 anteriores.")
+        return
+    if alertas_mod._hay(fila.get("tipo")):
+        st.caption(f"{alertas_mod.TIPOS[fila['tipo']]}: "
+                   f"{alertas_mod.TIPOS_DEFINICION[fila['tipo']]}.")
+    r = res_bod[res_bod["puntuacion"].notna()]
+    fig = figura_serie_alerta(r["fecha"], r["puntuacion"], {**fila, "corte_ts": corte},
+                              "Nota media mensual (meses con 5 o más reseñas)")
+    if fig is not None:
+        st.plotly_chart(fig, use_container_width=True)
+    atr = alertas_atributos_bodega(nombre)
+    if not atr.empty and (atr["estado"] != "sin_datos").any():
+        st.markdown("**Atributos con muestra suficiente** (sentimiento, 1-5)")
+        st.dataframe(tabla_alertas_atributos(atr), use_container_width=True, hide_index=True)
+
+
 def ficha_reputacion(res_bod: pd.DataFrame, an_bod: pd.DataFrame, titulo: str) -> None:
     """Ficha de reputación al estilo Booking/Amazon: estrellas, resumen y aspectos."""
     if res_bod.empty:
@@ -1271,6 +1426,7 @@ if rol in (VISTA_RESUMEN, VISTA_INTELIGENCIAS):
         tabla_ipa=tabla_ipa, respuestas=tabla_respuestas, anotadas=anotadas,
         aereo_mercados=aereo_mercados, aereo_capacidad=aereo_capacidad,
         cruceros=cruceros,
+        alerta=alerta_de(alertas_mod.DESTINO), alertas_atributos=calcular_alertas()[2],
     )
 
 # --------------------------------------------------------------------------- #
@@ -1409,6 +1565,12 @@ UMBRALES_METODO = [
     (f"{nlp_idioma.MIN_CARACTERES} caracteres",
      "Longitud mínima de una reseña para dar por válida una detección de idioma. Por debajo, "
      "queda como «Sin determinar» en lugar de atribuirle una procedencia no fundada."),
+    (f"{alertas_mod.Z_AVISO:.0f}σ · {alertas_mod.Z_ACCION:.0f}σ",
+     "Límites de aviso (🟡 atención) y de acción (🔴 alerta) del motor de alertas: los clásicos "
+     "de los gráficos de control de Shewhart. El σ incluye la variación real entre meses, no "
+     "solo el azar de tener pocas o muchas reseñas (la idea del gráfico p′ de Laney, 2002): las "
+     "medias mensuales del Marco varían 0,115★, más del doble de lo que explicaría el azar, y "
+     "sin esa corrección cualquier mes normal saltaría como alerta."),
 ]
 
 UMBRALES_EQUIPO = [
@@ -1436,6 +1598,25 @@ UMBRALES_EQUIPO = [
     ("75 % · 60 %",
      "Se recomienda comunicar el transporte sostenible cuando el 75 % o más de las bodegas es "
      "accesible sin coche y, aun así, el 60 % o más de los enoturistas llega en coche."),
+    (f"{alertas_mod.VENTANA_LARGA} y {alertas_mod.VENTANA_CORTA} meses · referencia de "
+     f"{alertas_mod.MESES_REFERENCIA}",
+     "Ventanas del motor de alertas. Los 12 meses neutralizan la temporada; los 3 meses captan "
+     "lo reciente y se comparan con los mismos meses de la referencia. La referencia son los "
+     "24 meses anteriores, para que una caída no contamine su propia vara de medir. Si caen "
+     "las dos ventanas, la tendencia es persistente; si solo la corta, la caída es reciente."),
+    (f"{alertas_mod.MIN_DELTA:.2f}".replace(".", ",") + " puntos",
+     "Cambio mínimo, en la escala 1-5, para declarar atención, alerta u oportunidad. Con mucha "
+     "muestra, una variación de 0,03★ puede ser estadísticamente anómala y no importar a nadie."),
+    (f"{alertas_mod.MIN_N_LARGA} · {alertas_mod.MIN_N_CORTA} · "
+     f"{alertas_mod.MIN_N_REFERENCIA} reseñas",
+     "Mínimos del motor de alertas en los últimos 12 meses, en los últimos 3 y en la "
+     "referencia. Por debajo, la serie queda «sin muestra suficiente», que no es lo mismo que "
+     "«normal»: no ver un problema no es lo mismo que no poder verlo."),
+    (f"{alertas_mod.PESO_PREVIA} reseñas",
+     "Peso de la dispersión del Marco en la de cada bodega (contracción bayesiana). Una bodega "
+     "con casi todo 5★ tiene una dispersión casi nula, y una sola reseña de 4★ parecería una "
+     "anomalía. En la validación retrospectiva eso producía falsas alarmas; con esta "
+     "corrección desaparecen y las bodegas con mucha muestra apenas cambian."),
 ]
 
 if rol == VISTA_GUIA:
@@ -1851,6 +2032,12 @@ if rol == VISTA_RESUMEN:
             f"{int(_resp.sum())} contestan alguna reseña; {int((~_resp).sum())} no "
             f"contestan ninguna"),
             unsafe_allow_html=True)
+
+    st.divider()
+
+    # --- Motor de alertas: qué ha cambiado en el último mes completo ---
+    with st.container(border=True):
+        panel_alertas_destino()
 
     st.divider()
 
@@ -2980,6 +3167,7 @@ else:
             fila_transporte=_fila(transporte),
             rating=rating_bod, rating_marco=rating_marco,
             tasa_respuesta=rep.tasa_respuesta(res_bod_r) if not res_bod_r.empty else None,
+            alerta=alerta_de(nombre), alertas_atributos=alertas_atributos_bodega(nombre),
         )
         pintar_recomendaciones(
             recs_bod,
@@ -3110,6 +3298,8 @@ else:
         # ----- Ficha de reputación (estilo Booking/Amazon) -----
         res_bod = resenas[resenas["bodega"] == nombre] if not resenas.empty else pd.DataFrame()
         if not res_bod.empty:
+            with st.container(border=True):
+                panel_alerta_bodega(nombre, res_bod)
             with st.container(border=True):
                 ficha_reputacion(res_bod, an_bod, f"⭐ Reputación de {nombre}")
             if "segmento_idioma" in res_bod.columns:
