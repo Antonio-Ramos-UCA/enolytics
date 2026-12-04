@@ -411,7 +411,11 @@ Cada serie se compara con **su propia historia**:
 
 **Pendiente de la fase B:**
 - que Antonio la vea en local y decida el commit;
-- llevar el «índice mensual» a base 100 (hoy es la nota media mensual), que encaja con la fase C;
+- ~~llevar el «índice mensual» a base 100~~ **Hecho y publicado el 04/12** (rama
+  `indice-base-100`): **base fija 2025 = 100** (`alertas.ANIO_BASE_INDICE`; último año completo,
+  1.288 reseñas, 4,65★). En el Resumen: 100,5 en los últimos 12 meses y 102,9 en nov 2026; el
+  gráfico del Marco pasa a índice. Las fichas de bodega siguen en estrellas (el índice por bodega
+  es de la fase C);
 - la tasa de falsas alarmas formal, para el artículo.
 
 ## ═══ SESIÓN 2026-12-04 — FASE A DEL SEMINARIO: NIVEL DE EVIDENCIA Y VARIACIÓN INTERANUAL ═══

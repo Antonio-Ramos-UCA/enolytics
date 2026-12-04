@@ -69,6 +69,14 @@ MIN_DELTA = 0.10          # puntos en escala 1-5 (nota o sentimiento)
 # las series con mucha muestra apenas se mueven.
 PESO_PREVIA = 30
 
+# Índice mensual en base 100: media del mes / media del año base × 100. Base FIJA, como en
+# los índices oficiales (INE): si se moviera cada año, la serie entera cambiaría de nivel cada
+# enero y no se podrían comparar dos lecturas. 2025 es el último año completo al crearlo
+# (04/12/2026), con 1.288 reseñas del Marco. Las notas se concentran cerca de 5★, así que el
+# índice se mueve poco (desde 2024, entre 96 y 106): un punto de índice ≈ 0,047★.
+ANIO_BASE_INDICE = 2025
+MIN_N_BASE_INDICE = 30    # con menos reseñas en el año base no se construye el índice
+
 MIN_RESENAS_MES_TAU = 5   # meses con menos reseñas no entran en la estimación de τ²
 MIN_MESES_TAU = 6         # con menos meses válidos, τ² = 0 (no se puede estimar)
 
@@ -380,6 +388,36 @@ def serie_mensual(fechas, valores, corte: pd.Timestamp | None = None) -> pd.Data
     g = df.groupby(df["f"].dt.to_period("M"))["v"].agg(["mean", "size"])
     g.index = g.index.to_timestamp()
     return g.rename(columns={"mean": "media", "size": "n"})
+
+
+def media_base(fechas, valores, anio_base: int = ANIO_BASE_INDICE) -> float | None:
+    """Media del año base del índice, o None si no llega a MIN_N_BASE_INDICE observaciones."""
+    f = _fechas(pd.Series(fechas))
+    v = pd.to_numeric(pd.Series(valores), errors="coerce")
+    sel = v[(f.dt.year == anio_base).values].dropna()
+    if len(sel) < MIN_N_BASE_INDICE:
+        return None
+    return float(sel.mean())
+
+
+def a_indice(valor, base: float | None):
+    """Pasa una media (o una serie de medias) a base 100. None si no hay base."""
+    if base is None or base == 0 or valor is None:
+        return None
+    return valor / base * 100
+
+
+def indice_mensual(fechas, valores, corte: pd.Timestamp | None = None,
+                   anio_base: int = ANIO_BASE_INDICE) -> tuple[pd.DataFrame, float | None]:
+    """Serie mensual en base 100 (año base = 100) y la media del año base.
+
+    Devuelve la tabla de `serie_mensual` con una columna más, `indice`. Si el año base no
+    tiene muestra suficiente, la columna queda vacía y la base es None.
+    """
+    m = serie_mensual(fechas, valores, corte)
+    base = media_base(fechas, valores, anio_base)
+    m["indice"] = a_indice(m["media"], base) if base is not None else float("nan")
+    return m, base
 
 
 def _hay(x) -> bool:

@@ -126,6 +126,23 @@ def test_caso_real_delgado_zuleta():
     assert not fila.empty and fila.iloc[0]["estado"] == "alerta"
 
 
+
+def test_indice_base_100():
+    """El año base vale 100 de media; un mes 5 % mejor vale 105; sin muestra no hay índice."""
+    fechas = (["2025-03-10"] * 20 + ["2025-09-10"] * 20 + ["2026-05-10"] * 10)
+    notas = [4.0] * 20 + [4.4] * 20 + [4.41] * 10          # base 2025 = 4,2
+    m, base = al.indice_mensual(fechas, notas, CORTE, anio_base=2025)
+    assert abs(base - 4.2) < 1e-9
+    assert abs(m.loc[pd.Timestamp("2026-05-01"), "indice"] - 105.0) < 1e-9
+    # media ponderada de los meses del año base = 100
+    b = m[m.index.year == 2025]
+    assert abs((b["indice"] * b["n"]).sum() / b["n"].sum() - 100) < 1e-9
+    # año base con menos de MIN_N_BASE_INDICE reseñas: sin índice, no un índice inventado
+    m2, base2 = al.indice_mensual(fechas[:10], notas[:10], CORTE, anio_base=2025)
+    assert base2 is None and m2["indice"].isna().all()
+    assert al.a_indice(4.5, None) is None
+
+
 if __name__ == "__main__":
     fallos = 0
     for nombre, f in list(globals().items()):

@@ -916,8 +916,18 @@ def tabla_alertas_atributos(t: pd.DataFrame) -> pd.DataFrame:
     })
 
 
-def figura_serie_alerta(fechas, valores, fila: dict, titulo: str, escala: str = "★"):
-    """Media mensual de los últimos 36 meses frente a la media de referencia."""
+def _num_es(x: float, decimales: int = 1) -> str:
+    """Número con coma decimal: 102.87 → «102,9»."""
+    return f"{x:.{decimales}f}".replace(".", ",")
+
+
+def figura_serie_alerta(fechas, valores, fila: dict, titulo: str, escala: str = "★",
+                        base: float | None = None):
+    """Serie mensual de los últimos 36 meses frente a la media de referencia.
+
+    Con `base` (media del año base), la serie se dibuja como índice base 100, con la línea
+    del 100 y la referencia del motor de alertas pasada a la misma escala.
+    """
     corte = fila.get("corte_ts")
     m = alertas_mod.serie_mensual(fechas, valores, corte)
     if m.empty:
@@ -926,15 +936,28 @@ def figura_serie_alerta(fechas, valores, fila: dict, titulo: str, escala: str = 
     m = m[m["n"] >= 5]
     if m.empty:
         return None
+    indice = base is not None
+    y = alertas_mod.a_indice(m["media"], base) if indice else m["media"]
+    if indice:
+        datos = list(zip(m["media"], m["n"]))
+        plantilla = ("%{x|%b %Y}: índice %{y:.1f} (%{customdata[0]:.2f}" + escala +
+                     ", %{customdata[1]} reseñas)<extra></extra>")
+    else:
+        datos = m["n"]
+        plantilla = "%{x|%b %Y}: %{y:.2f}" + escala + " (%{customdata} reseñas)<extra></extra>"
     fig = go.Figure()
-    fig.add_trace(go.Scatter(x=m.index, y=m["media"], mode="lines+markers",
+    fig.add_trace(go.Scatter(x=m.index, y=y, mode="lines+markers",
                              line=dict(color=estilo.SERIES[0], width=2), marker=dict(size=5),
-                             customdata=m["n"],
-                             hovertemplate="%{x|%b %Y}: %{y:.2f}" + escala +
-                                           " (%{customdata} reseñas)<extra></extra>",
-                             name="Media mensual"))
+                             customdata=datos, hovertemplate=plantilla,
+                             name="Índice mensual" if indice else "Media mensual"))
+    if indice:
+        fig.add_hline(y=100, line_color=estilo.INK_TENUE, line_width=1,
+                      annotation_text=f"{alertas_mod.ANIO_BASE_INDICE} = 100",
+                      annotation_position="top left",
+                      annotation_font=dict(size=10, color=estilo.INK_TENUE))
     if fila.get("ref_12m") is not None and not pd.isna(fila.get("ref_12m")):
-        fig.add_hline(y=fila["ref_12m"], line_dash="dot", line_color=estilo.INK_TENUE,
+        ref = alertas_mod.a_indice(fila["ref_12m"], base) if indice else fila["ref_12m"]
+        fig.add_hline(y=ref, line_dash="dot", line_color=estilo.INK_TENUE,
                       annotation_text=f"referencia {fila['periodo_ref']}",
                       annotation_position="bottom right",
                       annotation_font=dict(size=10, color=estilo.INK_TENUE))
@@ -963,8 +986,27 @@ def panel_alertas_destino() -> None:
             st.markdown(f"**Valoración del Marco.** {alertas_mod.texto_alerta(marco)}")
             res = cargar_resenas()
             r = res[res["puntuacion"].notna()]
+            base = alertas_mod.media_base(r["fecha"], r["puntuacion"])
+            anio = alertas_mod.ANIO_BASE_INDICE
+            if base is not None:
+                mens, _ = alertas_mod.indice_mensual(r["fecha"], r["puntuacion"], corte)
+                i12 = alertas_mod.a_indice(marco.get("media_12m"), base)
+                partes = []
+                if i12 is not None and not pd.isna(i12):
+                    partes.append(f"**{_num_es(i12)}** en los últimos 12 meses")
+                if not mens.empty:
+                    partes.append(f"**{_num_es(mens['indice'].iloc[-1])}** en {mes}")
+                if partes:
+                    st.markdown(f"**Índice de valoración del Marco** ({anio} = 100): "
+                                + "; ".join(partes) + ".")
+                    st.caption(f"Nota media dividida entre la de {anio} "
+                               f"({_num_es(base, 2)}★) y multiplicada por 100. Por encima de "
+                               f"100, mejor valorado que en {anio}. Las notas se concentran "
+                               "cerca de 5★, así que el índice se mueve poco: un punto equivale "
+                               f"a unas {_num_es(base / 100, 3)}★.")
             fig = figura_serie_alerta(r["fecha"], r["puntuacion"], {**marco, "corte_ts": corte},
-                                      "Nota media mensual del Marco (sombreado: últimos 12 meses)")
+                                      f"Índice mensual de valoración del Marco ({anio} = 100; "
+                                      "sombreado: últimos 12 meses)", base=base)
             if fig is not None:
                 st.plotly_chart(fig, use_container_width=True)
         if not atr.empty:
@@ -1662,6 +1704,11 @@ UMBRALES_EQUIPO = [
      "Mínimos del motor de alertas en los últimos 12 meses, en los últimos 3 y en la "
      "referencia. Por debajo, la serie queda «sin muestra suficiente», que no es lo mismo que "
      "«normal»: no ver un problema no es lo mismo que no poder verlo."),
+    (f"{alertas_mod.ANIO_BASE_INDICE} = 100",
+     "Base del índice mensual de valoración del Marco: la nota media de cada mes dividida "
+     "entre la media de ese año y multiplicada por 100. Es fija, como en los índices "
+     "oficiales: si cambiara cada año, la serie entera cambiaría de nivel y no se podrían "
+     "comparar dos lecturas. Se eligió el último año completo cuando se creó el índice."),
     (f"{alertas_mod.PESO_PREVIA} reseñas",
      "Peso de la dispersión del Marco en la de cada bodega (contracción bayesiana). Una bodega "
      "con casi todo 5★ tiene una dispersión casi nula, y una sola reseña de 4★ parecería una "
