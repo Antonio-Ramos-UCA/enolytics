@@ -227,6 +227,43 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 
    Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
 
+## ═══ 👉 PARA EL PORTÁTIL — LEER PRIMERO (escrito el 04/12/2026 por la tarde, desde el iMac) ═══
+
+**Contexto en una línea:** esta tarde, en el iMac, se hizo la **fase B (motor de alertas)** en
+una **rama nueva** y no se pudo subir a GitHub. El iMac tiene sesión de `gh` con la cuenta
+`antoniorramosenolytics` (solo lectura), y Antonio no recordaba la contraseña de
+`Antonio-Ramos-UCA` para cambiarla. **El push se hace desde el portátil**, que tiene la
+credencial en el llavero.
+
+**Qué hacer, en orden:**
+
+1. **Comprobar que Dropbox ha terminado de sincronizar**, también `.git`:
+   - `git branch --show-current` tiene que decir `fase-b-alertas`.
+   - `git log --oneline --decorate -4` tiene que mostrar arriba el commit «CONTEXTO: instrucciones
+     para el portátil…», después `0d01906` y `1fe7af9` (la fase B), y debajo
+     `75ed94b (tag: v1-fase-A, main)`.
+   - Si no coincide, Dropbox no ha terminado: esperar. Si los archivos salen de 0 bytes, pedir
+     «Hacer disponible sin conexión».
+2. **Push** (Antonio ya lo ha autorizado para esto):
+   `git push origin main fase-b-alertas v1-fase-A`
+   - Sube `main` con la **fase A** (2 commits pendientes desde esta mañana), y **Streamlit Cloud
+     la publica**. Después, comprobar en la web el nivel de evidencia en las tarjetas.
+   - Sube la rama `fase-b-alertas` y la marca `v1-fase-A`, solo como copia: la web no cambia.
+   - Si pide usuario o contraseña, **parar** y avisar a Antonio.
+3. **La fase B NO se publica todavía.** Fusionar `fase-b-alertas` en `main` solo cuando Antonio
+   lo pida. Antes la ha visto en local y le ha gustado, pero no ha dado la orden de publicar.
+
+**Decisiones pendientes de Antonio:**
+- `docs/bibliografia_wos_metodo_nexus.md` está **sin seguimiento en git**: no está commiteado
+  ni ignorado. Su §6 describe la aportación del artículo, y el repositorio es público. La
+  recomendación es dejarlo fuera, en `.gitignore`, como `PAPER NEXUS/`.
+- Cuándo publicar la fase B.
+- Más adelante, recuperar la contraseña de `Antonio-Ramos-UCA` (github.com/password_reset)
+  para poder hacer push también desde el iMac.
+
+**Dónde está cada cosa de hoy:** sesión «2026-12-04 (tarde)» justo debajo de este bloque
+(versiones, fase B, artículo). El borrador del artículo está en `PAPER NEXUS/` (fuera de git).
+
 ## ═══ AL RETOMAR (escrito el 04/12/2026, al pasar del Mac de sobremesa al portátil) ═══
 
 **1. Primero, el push pendiente.** Hay **2 commits sin subir**: `520465c` (la fase A) y
