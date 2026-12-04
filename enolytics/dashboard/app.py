@@ -17,6 +17,53 @@ import streamlit as st
 
 # Permite ejecutar con `streamlit run` resolviendo el paquete enolytics
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent.parent))
+
+
+# --------------------------------------------------------------------------- #
+# Módulos propios siempre al día, sin Reboot
+# --------------------------------------------------------------------------- #
+# Streamlit vuelve a ejecutar este archivo en cada visita, pero los `import` de abajo
+# reutilizan lo que ya está en memoria (`sys.modules`). Al publicar en Streamlit Cloud,
+# `app.py` salía nuevo y `recomendaciones.py` seguía siendo el viejo: el 04/12/2026 eso
+# rompió las tarjetas (`AttributeError` en `reco.EVIDENCIA`) hasta hacer Reboot.
+# Aquí, si algún archivo del paquete `enolytics` ha cambiado en disco desde que se
+# cargó, se descartan TODOS los módulos del paquete (dependen unos de otros) y la caché
+# de datos, que se calculó con el código viejo. Es una docena de `stat` por visita.
+# El estado vive en `sys`, que es lo único que sobrevive entre ejecuciones del script.
+def _revisar_modulos_propios(solo_anotar: bool = False) -> None:
+    """Descarta los módulos propios si alguno cambió; con `solo_anotar`, solo apunta fechas."""
+    import os
+    import threading
+
+    vistos: dict = sys.__dict__.setdefault("_enolytics_mtimes", {})
+    cerrojo = sys.__dict__.setdefault("_enolytics_cerrojo", threading.Lock())
+
+    def _propios():
+        return [n for n in sys.modules if n == "enolytics" or n.startswith("enolytics.")]
+
+    with cerrojo:
+        cambiado = False
+        for nombre in _propios():
+            archivo = getattr(sys.modules.get(nombre), "__file__", None)
+            if not archivo:
+                continue
+            try:
+                instante = os.path.getmtime(archivo)
+            except OSError:
+                cambiado = True
+                break
+            if vistos.setdefault(archivo, instante) != instante:
+                cambiado = True
+                break
+        if cambiado and not solo_anotar:
+            for nombre in _propios():
+                del sys.modules[nombre]
+            vistos.clear()
+            st.cache_data.clear()
+
+
+_revisar_modulos_propios()
+
 import plotly.express as px  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402 (grafo de co-ocurrencias)
 
@@ -32,6 +79,9 @@ from enolytics.analitica import reputacion as rep  # noqa: E402
 from enolytics.analitica import coocurrencia as cooc  # noqa: E402
 from enolytics.analitica import competidores as competi  # noqa: E402 (solo lee CSV)
 from enolytics.dashboard import estilo  # noqa: E402
+
+# Apunta la fecha de lo recién importado, para detectar el próximo cambio.
+_revisar_modulos_propios(solo_anotar=True)
 
 
 # --------------------------------------------------------------------------- #

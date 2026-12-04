@@ -245,14 +245,18 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 4. **Comprobado en la web después del Reboot:** las tarjetas muestran el nivel de evidencia
    (●●○ …) y la ficha de Delgado Zuleta muestra 4,68 / 5 con «↓ −1,95 en los últimos 12 meses».
 
-**⚠️ Regla para cada publicación:** después de cada push a `main` que toque más archivos que
-`app.py`, **hacer Reboot en Streamlit Cloud** y mirar la web. Claude no puede hacerlo: el navegador
-no tiene la sesión de Streamlit. Mejora propuesta, sin decidir: que `app.py` recargue sus módulos
-al arrancar. Se publicaría junto con la fase B.
+**Reboot tras publicar: deja de hacer falta con la fase B.** Hecho el 04/12 en la rama
+`fase-b-alertas`: al empezar cada visita, `app.py` (`_revisar_modulos_propios`) mira si algún
+archivo del paquete `enolytics` ha cambiado en disco. Si ha cambiado, descarta todos los módulos
+propios y la caché de datos y los vuelve a cargar. Comprobado con AppTest simulando una
+publicación de `recomendaciones.py`. La primera visita después de publicar tarda unos segundos más.
+- **La publicación de la fase B todavía necesita un Reboot**, porque la web aún no lleva el
+  arreglo. Después: mirar la web, sin reiniciar.
+- Claude no puede hacer el Reboot: el navegador no tiene la sesión de Streamlit. Lo hace Antonio
+  en share.streamlit.io → ⋮ → Reboot.
 
 **Decisiones pendientes de Antonio:**
 - Cuándo publicar la fase B: fusionar `fase-b-alertas` en `main`, push y Reboot.
-- Si se añade la recarga de módulos para no tener que reiniciar la web.
 - Más adelante, recuperar la contraseña de `Antonio-Ramos-UCA` (github.com/password_reset)
   para poder hacer push también desde el iMac.
 
