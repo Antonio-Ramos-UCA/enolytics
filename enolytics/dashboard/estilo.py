@@ -69,6 +69,8 @@ ESTADO = {
 SECUENCIAL = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#2a78d6", "#1c5cab", "#104281"]
 
 TIPO = ('system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif')
+# Serifa para los títulos, como en las presentaciones del proyecto (Georgia + Calibri).
+TIPO_TITULOS = 'Georgia, "Times New Roman", serif'
 
 
 def css() -> str:
@@ -79,6 +81,7 @@ def css() -> str:
   html, body, [class*="css"] {{ font-family: {TIPO}; }}
   .main .block-container {{ padding-top: 2.2rem; max-width: 1280px; }}
 
+  h1, h2, h3 {{ font-family: {TIPO_TITULOS} !important; }}
   h1 {{
     font-size: 1.9rem !important; font-weight: 700 !important;
     letter-spacing: -0.02em; color: {INK};
@@ -171,7 +174,7 @@ def css() -> str:
 
 
 # Marca y descriptor, discretos, que acompañan a cada título de sección en la cabecera.
-MARCA = "🍷 ENOLYTICS"
+MARCA = "ENOLYTICS"
 TAGLINE = "Inteligencia enoturística del Marco de Jerez"
 
 
@@ -247,16 +250,20 @@ def figura(fig, alto: int = 320, leyenda: bool = True,
 # medio. Los colores de los DATOS (SERIES, ESTADO, SECUENCIAL) no se tocan: están
 # validados y no dependen del aspecto.
 # =========================================================================== #
-PIZARRA = "#46525F"          # barra superior
-PIZARRA_CLARA = "#6B7B8C"    # cabecera de tarjeta
-CARRIL = "#3C4651"           # carril de navegación
-LIENZO = "#EDF0F3"           # fondo de la página
+# 10/12/2026 (fase 2 del cambio de estilo, a petición de Antonio: «lo veo un poco infantil y
+# muy de generado por IA»): el azul de acero y el gris pizarra dejan paso a la gama del vino,
+# la misma de las presentaciones. Barra superior en Pedro Ximénez, acento oloroso, carril
+# claro y encabezados de sección como texto con serifa en vez de bandas de color.
+PIZARRA = PX                 # barra superior
+PIZARRA_CLARA = OLOROSO      # (se conserva el nombre; ya no pinta bandas)
+CARRIL = "#F7F5F1"           # carril de navegación, claro
+LIENZO = "#F3F1ED"           # fondo de la página
 TARJETA = "#FFFFFF"
-BORDE_PANEL = "#DDE2E7"
-TINTA = "#2C333A"
-TINTA_MEDIA = "#5C6670"
-TINTA_TENUE = "#8D959D"
-AZUL = "#4A7EBB"             # acento de la interfaz en esta capa
+BORDE_PANEL = "#E3DED5"
+TINTA = "#2B2926"
+TINTA_MEDIA = "#5E5A54"
+TINTA_TENUE = "#8E8A83"
+AZUL = OLOROSO               # acento de la interfaz (se conserva el nombre por compatibilidad)
 VERDE_OK = "#2F8F36"
 PAD_TARJETA = "1.1rem"   # padding de la tarjeta; lo usan el CSS y las bandas
 ROJO_MAL = "#C33A2E"
@@ -272,18 +279,18 @@ def css_panel() -> str:
   .main .block-container {{ padding-top: 1rem; max-width: 1400px; }}
 
   /* ---------- Carril de navegación (barra lateral) ---------- */
-  [data-testid="stSidebar"] {{ background: {CARRIL}; }}
-  [data-testid="stSidebar"] * {{ color: #D5DCE3 !important; }}
+  [data-testid="stSidebar"] {{ background: {CARRIL}; border-right: 1px solid {BORDE_PANEL}; }}
+  [data-testid="stSidebar"] * {{ color: {TINTA_MEDIA} !important; }}
   [data-testid="stSidebar"] h1, [data-testid="stSidebar"] h2,
   [data-testid="stSidebar"] h3, [data-testid="stSidebar"] label p {{
-    color: #FFFFFF !important; font-weight: 600 !important;
+    color: {TINTA} !important; font-weight: 600 !important;
   }}
   [data-testid="stSidebar"] [role="radiogroup"] label {{
     padding: .34rem .5rem; border-radius: 4px; border-left: 3px solid transparent;
   }}
-  [data-testid="stSidebar"] [role="radiogroup"] label:hover {{ background: #FFFFFF14; }}
+  [data-testid="stSidebar"] [role="radiogroup"] label:hover {{ background: #00000008; }}
   [data-testid="stSidebar"] [role="radiogroup"] label:has(input:checked) {{
-    background: #FFFFFF1A; border-left-color: {AZUL};
+    background: #7A3B1E12; border-left-color: {AZUL};
   }}
   [data-testid="stSidebar"] [data-baseweb="radio"] div[aria-checked="true"] {{
     background-color: {AZUL} !important; border-color: {AZUL} !important;
@@ -295,8 +302,10 @@ def css_panel() -> str:
     padding: .78rem 1.1rem; margin-bottom: 1rem;
     display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
   }}
-  .eno-barra .tit {{ font-size: 1.07rem; font-weight: 600; }}
-  .eno-barra .tit span {{ font-weight: 300; opacity: .82; }}
+  .eno-barra .tit {{ font-family: {TIPO_TITULOS}; font-size: 1.1rem; font-weight: 700;
+    letter-spacing: .01em; }}
+  .eno-barra .tit span {{ font-family: {TIPO}; font-size: .9rem; font-weight: 400;
+    opacity: .8; }}
   .eno-barra .dcha {{ margin-left: auto; font-size: .8rem; opacity: .92;
     display: flex; align-items: center; gap: .5rem; }}
   .eno-barra .punto {{ width: 8px; height: 8px; border-radius: 50%; background: #6FCF78; }}
@@ -304,13 +313,14 @@ def css_panel() -> str:
   /* ---------- Tarjeta con cabecera ---------- */
   .eno-tarjeta {{
     background: {TARJETA}; border: 1px solid {BORDE_PANEL}; border-radius: 3px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.11); margin-bottom: .9rem; overflow: hidden;
+    box-shadow: 0 1px 2px rgba(0,0,0,.05); margin-bottom: .9rem; overflow: hidden;
   }}
   .eno-tarjeta > .cab {{
-    background: {PIZARRA_CLARA}; color: #fff; font-size: .79rem; font-weight: 600;
-    padding: .5rem .75rem; display: flex; align-items: center; gap: .6rem;
+    background: {TARJETA}; color: {TINTA}; font-size: .74rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .06em;
+    padding: .65rem .9rem .5rem; border-bottom: 1px solid {BORDE_PANEL};
+    display: flex; align-items: center; gap: .6rem;
   }}
-  .eno-tarjeta > .cab .pts {{ margin-left: auto; letter-spacing: 2px; opacity: .7; }}
   .eno-tarjeta > .cpo {{ padding: .85rem .9rem .4rem; }}
   .eno-tarjeta > .sello {{
     padding: .45rem .75rem .55rem; font-size: .69rem; color: {TINTA_TENUE};
@@ -321,7 +331,7 @@ def css_panel() -> str:
      envuelven lo interactivo (pestañas, gráficos de Plotly). */
   [data-testid="stVerticalBlockBorderWrapper"] {{
     background: {TARJETA}; border: 1px solid {BORDE_PANEL} !important;
-    border-radius: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.11);
+    border-radius: 3px; box-shadow: 0 1px 2px rgba(0,0,0,.05);
   }}
 
   /* ---------- Piezas de dentro de la tarjeta ---------- */
@@ -353,7 +363,7 @@ def css_panel() -> str:
      vista: el riesgo de tocar esa estructura no compensa el mismo resultado visual. */
   [data-baseweb="tab-panel"] > [data-testid="stVerticalBlock"] {{
     background: {TARJETA}; border: 1px solid {BORDE_PANEL}; border-radius: 3px;
-    box-shadow: 0 1px 3px rgba(0,0,0,.11); padding: {PAD_TARJETA};
+    box-shadow: 0 1px 2px rgba(0,0,0,.05); padding: {PAD_TARJETA};
   }}
   [data-baseweb="tab-list"] {{ gap: .25rem; border-bottom: 1px solid {BORDE_PANEL}; }}
   [data-baseweb="tab"] {{ padding: .45rem .85rem !important; }}
@@ -365,11 +375,11 @@ def css_panel() -> str:
 
   /* Cada subtítulo de sección pasa a ser una banda, como la cabecera de las tarjetas. */
   [data-baseweb="tab-panel"] [data-testid="stHeadingWithActionElements"]:has(h3) {{
-    background: {PIZARRA_CLARA}; border-radius: 3px;
-    padding: .42rem .7rem; margin: .5rem 0 .7rem;
+    border-bottom: 1px solid {BORDE_PANEL};
+    padding: 0 0 .35rem; margin: 1.1rem 0 .7rem;
   }}
   [data-baseweb="tab-panel"] [data-testid="stHeadingWithActionElements"]:has(h3) h3 {{
-    color: #fff !important; font-size: .86rem !important; font-weight: 600 !important;
+    color: {PX} !important; font-size: 1.08rem !important; font-weight: 700 !important;
     margin: 0 !important; padding: 0 !important;
   }}
   [data-baseweb="tab-panel"] [data-testid="stHeadingWithActionElements"]:has(h3) em {{
@@ -379,16 +389,18 @@ def css_panel() -> str:
   /* Banda de sección explícita (`banda()`), para las vistas que no son de pestañas y
      donde el subtitulo no lo pinta Streamlit sino nosotros. */
   .eno-banda {{
-    background: {PIZARRA_CLARA}; color: #fff; border-radius: 3px;
-    padding: .42rem .7rem; margin: 1.1rem 0 .7rem;
-    font-size: .86rem; font-weight: 600; display: flex; align-items: baseline; gap: .6rem;
+    color: {PX}; border-bottom: 1px solid {BORDE_PANEL};
+    padding: 0 0 .35rem; margin: 1.4rem 0 .7rem;
+    font-family: {TIPO_TITULOS}; font-size: 1.08rem; font-weight: 700;
+    display: flex; align-items: baseline; gap: .6rem;
   }}
-  .eno-banda .sub {{ font-weight: 400; opacity: .85; font-size: .8rem; }}
+  .eno-banda .sub {{ font-family: {TIPO}; font-weight: 400; color: {TINTA_MEDIA};
+    font-size: .8rem; }}
 
   /* Los contenedores con borde que ya existen dentro pasan a un gris muy leve, para que
      se distingan de la tarjeta que los envuelve sin añadir otra sombra encima. */
   [data-baseweb="tab-panel"] [data-testid="stVerticalBlockBorderWrapper"] {{
-    background: #F7F9FB; box-shadow: none;
+    background: #FAF9F7; box-shadow: none;
   }}
 </style>
 """
@@ -405,7 +417,7 @@ def tarjeta(titulo: str, cuerpo: str, sello: str = "") -> str:
     """Tarjeta blanca con cabecera de color. `cuerpo` y `sello` son HTML."""
     pie = f'<div class="sello">{sello}</div>' if sello else ""
     return (f'<div class="eno-tarjeta"><div class="cab">{titulo}'
-            f'<span class="pts">···</span></div>'
+            f'</div>'
             f'<div class="cpo">{cuerpo}</div>{pie}</div>')
 
 

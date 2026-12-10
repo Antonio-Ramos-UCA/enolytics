@@ -6,10 +6,10 @@
 # blanca y azul de acero como acento. La escala del vino sigue viva en estilo.py y en los
 # documentos en PDF; aquí manda la legibilidad del cuadro de mando.
 base = "light"
-primaryColor = "#4A7EBB"          # azul de acero — acento de la interfaz
-backgroundColor = "#EDF0F3"       # lienzo
+primaryColor = "#7A3B1E"          # oloroso — acento de la interfaz (10/12/2026)
+backgroundColor = "#F3F1ED"       # lienzo
 secondaryBackgroundColor = "#FFFFFF"
-textColor = "#2C333A"
+textColor = "#2B2926"
 font = "sans serif"
 
 [server]

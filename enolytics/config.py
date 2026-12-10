@@ -126,6 +126,8 @@ OBJETIVOS_INTELIGENCIAS = {
             "Evalúa el impacto económico del enoturismo en el territorio, la rentabilidad "
             "del sector y su contribución al empleo y desarrollo local."
         ),
+        # Lo mismo en forma nominal, para la cabecera de la pestaña en la app.
+        "descripcion": "Evaluación del impacto económico del enoturismo en el territorio, de la rentabilidad del sector y de su contribución al empleo y al desarrollo local.",
         "indicadores": ["Impacto económico del enoturismo",
                         "Contribución al empleo y desarrollo local",
                         "Rentabilidad del sector enoturístico"],
@@ -137,6 +139,8 @@ OBJETIVOS_INTELIGENCIAS = {
             "Analiza tendencias del turismo del vino, patrones de búsqueda en plataformas "
             "digitales y la predisposición de los turistas al gasto en experiencias enoturísticas."
         ),
+        # Lo mismo en forma nominal, para la cabecera de la pestaña en la app.
+        "descripcion": "Análisis de las tendencias del turismo del vino, de los patrones de búsqueda en plataformas digitales y de la predisposición de los turistas al gasto en experiencias enoturísticas.",
         "indicadores": ["Patrones de búsquedas online y redes sociales",
                         "Tendencias emergentes en el turismo del vino",
                         "Comparación de la demanda con otros destinos",
@@ -149,6 +153,8 @@ OBJETIVOS_INTELIGENCIAS = {
             "Compara la oferta del Marco de Jerez con otros destinos enoturísticos, "
             "identificando estrategias diferenciadoras y posicionamiento relativo en el mercado."
         ),
+        # Lo mismo en forma nominal, para la cabecera de la pestaña en la app.
+        "descripcion": "Comparación de la oferta del Marco de Jerez con la de otros destinos enoturísticos: estrategias diferenciadoras y posicionamiento relativo en el mercado.",
         "indicadores": ["Comparación de la oferta con otros destinos",
                         "Estrategias diferenciadoras de otras regiones",
                         "Reputación online del destino",
@@ -161,6 +167,8 @@ OBJETIVOS_INTELIGENCIAS = {
             "Examina el perfil y comportamiento de los visitantes, sus motivaciones, "
             "niveles de satisfacción y fidelización."
         ),
+        # Lo mismo en forma nominal, para la cabecera de la pestaña en la app.
+        "descripcion": "Estudio del perfil y el comportamiento de los visitantes, de sus motivaciones, de su satisfacción y de su fidelización.",
         "indicadores": ["Perfil y comportamiento de los visitantes",
                         "Motivaciones de visita y fidelización",
                         "Canales de planificación y reserva",
@@ -174,6 +182,8 @@ OBJETIVOS_INTELIGENCIAS = {
             "Mide la capacidad del sector enoturístico en términos de infraestructura, "
             "servicios, formación del personal y estrategias de innovación."
         ),
+        # Lo mismo en forma nominal, para la cabecera de la pestaña en la app.
+        "descripcion": "Medición de la capacidad del sector enoturístico en infraestructura, servicios, formación del personal y estrategias de innovación.",
         "indicadores": ["Nº de bodegas abiertas al turismo",
                         "Nº de museos y centros de interpretación",
                         "Nº de enotecas, agencias y empresas de servicios",
@@ -189,6 +199,8 @@ OBJETIVOS_INTELIGENCIAS = {
             "accesibilidad del destino, incluyendo la adopción de herramientas digitales "
             "para mejorar la interacción con los visitantes."
         ),
+        # Lo mismo en forma nominal, para la cabecera de la pestaña en la app.
+        "descripcion": "Evaluación de la incorporación de tecnologías a la experiencia enoturística y de la accesibilidad del destino, incluidas las herramientas digitales para relacionarse con los visitantes.",
         "indicadores": ["Adopción de tecnologías (realidad aumentada, visitas virtuales, "
                         "reservas digitales)",
                         "Grado de accesibilidad universal en instalaciones y servicios",
@@ -202,6 +214,8 @@ OBJETIVOS_INTELIGENCIAS = {
             "atención a la eficiencia en el uso de recursos y la adopción de estrategias de "
             "economía circular."
         ),
+        # Lo mismo en forma nominal, para la cabecera de la pestaña en la app.
+        "descripcion": "Evaluación del impacto ambiental, social y económico del enoturismo, con atención a la eficiencia en el uso de los recursos y a la economía circular.",
         "indicadores": ["Impacto ambiental (consumo de agua, energía, huella de carbono)",
                         "Certificaciones ambientales",
                         "Prácticas de economía circular",
