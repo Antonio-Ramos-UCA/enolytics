@@ -4,7 +4,10 @@
 > poder continuar desde cualquier ordenador (este proyecto está en Dropbox y se
 > sincroniza). Si retomas con Claude en otro equipo, pásale este archivo primero.
 >
-> **Última actualización:** 2026-12-04, cierre en el portátil (**fase A publicada y comprobada
+> **Última actualización:** 2026-12-10, cierre en el portátil: **todo publicado y comprobado en
+> la web** (índice base 100, corrección del motor de alertas, regla de persistencia y estilo
+> sobrio). Se sigue en el iMac: leer el bloque «ESTADO AL CERRAR EL 10/12/2026». Antes,
+> 2026-12-04, cierre en el portátil (**fase A publicada y comprobada
 > en la web** tras un Reboot; **fase B publicada y comprobada**, marca `v2-fase-B`). Antes, ese mismo día (**fase A del seminario Nexus aplicada**: nivel de
 > evidencia en las recomendaciones y variación interanual; hallazgo de Delgado Zuleta; guía
 > para Paula. El 03/12: estudio del seminario e índices sintéticos). Antes,
@@ -222,13 +225,56 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 8. **Seminario Nexus, fases B, C y D.** La fase A se terminó el 04/12.
    - **B: motor de alertas. Hecha y publicada el 04/12** (marca `v2-fase-B`).
      Caso de prueba: Delgado Zuleta, −1,95 en un año (salta en alerta).
+   - **Después de la B (04-10/12):** índice mensual base 100 (2025 = 100), tasa de falsas
+     alarmas medida y estadístico corregido, regla de persistencia. Todo publicado.
    - **C: índices sintéticos** (interés expreso de Antonio): subíndices por bodega con base 100,
      posición y z-score, más previsión.
    - **D: matriz de decisiones.**
 
    Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
 
-## ═══ 👉 ESTADO AL CERRAR EL 04/12/2026 (portátil) — LEER PRIMERO ═══
+## ═══ 👉 ESTADO AL CERRAR EL 10/12/2026 (portátil) — LEER PRIMERO ═══
+
+**Todo está publicado y comprobado en la web, y `main` coincide con GitHub.** Se continúa en el
+iMac. Comprobar al empezar: `git branch --show-current` → `main`, y `git log --oneline -3` con
+arriba el commit «CONTEXTO: cierre del 10/12…». Si no, Dropbox no ha terminado de sincronizar.
+
+**Lo que está en la web** (revisado el 10/12 en las cinco vistas, y con AppTest sin errores):
+- Fases A y B del seminario (nivel de evidencia, variación interanual, motor de alertas).
+- **Índice mensual de valoración del Marco, base 100 (2025 = 100):** 100,5 en los últimos 12
+  meses, 102,9 en nov 2026 (detalle en la sesión del 04/12 tarde, «Pendiente de la fase B»).
+- **Motor de alertas corregido** (incertidumbre de la referencia) y **regla de persistencia**
+  (dos meses seguidos). Una bodega estable recibe algún aviso negativo en el 10 % de los años
+  (antes, 29 %). Hoy: 1 alerta (Delgado Zuleta), 1 atención (Barón), 1 oportunidad (Lustau).
+- **Estilo sobrio** (commit `0f70d79`, hecho en el iMac): navegación Resumen · Análisis del
+  destino · Análisis por bodega · Escenarios · Metodología; gama del vino; títulos con serifa;
+  sin emojis. El tema de `.streamlit/config.toml` también entró sin Reboot.
+- **Decidido el 10/12 (opción 1): los colores de los DATOS no se tocan.** Los gráficos con varias
+  series siguen con la paleta validada (azul, aguamarina…), aunque la interfaz vaya en la gama del
+  vino. Está escrito en `estilo.py` (línea ~250). Ejemplo: el gasto con tarjeta en Economía.
+
+**Fuera del repositorio público desde el 10/12** (siguen en Dropbox): la guía del seminario, su
+presentación y su generador. Ver la lista «Fuera de git» en la sesión del 04/12 (tarde).
+
+**Push desde el iMac:** sigue sin poder hacerse (la sesión de `gh` es de
+`antoniorramosenolytics`, solo lectura). Commits en el iMac sí; el push, desde el portátil, como
+el 10/12 con `ae476aa` y `0f70d79`. O recuperar la contraseña de `Antonio-Ramos-UCA`.
+
+**Borrador de WhatsApp para Paula y Fernando** (avances del 04/12, tono informal): redactado en
+la sesión, **sin confirmar que se haya enviado**. No mencionar nombres de bodegas a Fernando
+(representa a otra bodega del Marco).
+
+**Siguiente, por orden sugerido:**
+1. **Fuente de movilidad del INE (telefonía móvil):** procedencia real del visitante por
+   municipio. Es lo único de la lista del seminario que no depende de Paula. Ojo: cuenta a quien
+   pernocta (22:00–6:00).
+2. **Hablar con Paula** de las fases C (índices por bodega) y D (matriz de decisiones), y del
+   pronóstico; invitarla en GitHub.
+3. **Red de recursos de la Ruta** (idea del 10/12, en `docs/pendientes.md`, para más adelante).
+4. Abiertos de antes: **RGPD** (nombres de autor en el repositorio público), precios A/B, token
+   de GitHub con caducidad.
+
+## ═══ ESTADO AL CERRAR EL 04/12/2026 (portátil) ═══
 
 **Las fases A y B están publicadas y comprobadas en la web.**
 
