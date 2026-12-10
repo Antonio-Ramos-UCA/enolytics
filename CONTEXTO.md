@@ -273,6 +273,10 @@ la sesión, **sin confirmar que se haya enviado**. No mencionar nombres de bodeg
 3. **Red de recursos de la Ruta** (idea del 10/12, en `docs/pendientes.md`, para más adelante).
 4. Abiertos de antes: **RGPD** (nombres de autor en el repositorio público), precios A/B, token
    de GitHub con caducidad.
+5. **Retoques pequeños del estilo** (anotados en el iMac el 10/12): algunos títulos de las
+   recomendaciones suenan a eslogan («Captar al crucerista: un mercado a 40 minutos del
+   Marco») y conviene reescribirlos en `recomendaciones.py`; y quedan cifras con punto decimal
+   en vez de coma («40.4 €», «17.2 M€»).
 
 ## ═══ ESTADO AL CERRAR EL 04/12/2026 (portátil) ═══
 
