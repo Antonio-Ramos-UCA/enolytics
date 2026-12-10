@@ -334,9 +334,13 @@ Antonio pidió un «guardar como»: conservar la versión actual y trabajar en u
   `v1-fase-A` (`git push origin main fase-b-alertas v1-fase-A`).
 - **Fuera de git**, en `.gitignore` porque el repositorio es público:
   - `PAPER NEXUS/`, el artículo sin enviar;
-  - `SEMINARIO NEXUS DIC 2026/`.
-- **Sin decidir:** `docs/bibliografia_wos_metodo_nexus.md`. Su §6 describe la aportación del
-  artículo.
+  - `SEMINARIO NEXUS DIC 2026/`;
+  - `docs/bibliografia_wos_metodo_nexus.md` (decidido el 04/12);
+  - **desde el 10/12**, el material de estudio del seminario: la guía
+    `docs/aprendizajes_seminario_nexus_dic2026.md` (dejó de seguirse en git; su versión del 03/12
+    sigue en el historial), la presentación `docs/presentaciones/Seminario_Nexus_DatosTuristicos.pptx`
+    y su generador `scripts/generar_presentacion_seminario_nexus.py`. Motivo: mencionan el artículo
+    sin publicar y hacen una valoración crítica detallada de DatosTuristicos.com.
 
 ### 1. Bibliografía y artículo
 

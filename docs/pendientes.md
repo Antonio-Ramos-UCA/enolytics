@@ -279,6 +279,33 @@
   bibliométrica/IPA del proyecto y da un visual potente para el dashboard y la memoria.
 
 ## Modelos analíticos
+- [ ] 💡 **RED DE RECURSOS DE LA RUTA: CONECTIVIDAD Y ACCESIBILIDAD** (idea de Antonio, 10/12/2026,
+  para más adelante). Dejar de mirar cada bodega por separado y tratar la Ruta del Vino como una
+  **red de recursos** que el visitante recorre.
+  - **Lo que ya existe:**
+    · `transporte.py` (OpenStreetMap): distancia **en línea recta** de cada bodega a la parada o
+      estación más cercana (88 % accesible en transporte público).
+    · `accesibilidad.py`: índice WCAG /8 de la **web** de cada bodega y señales de accesibilidad
+      física o sensorial en su texto (0 de 38 mencionan apoyo sensorial).
+    · `oferta_enoturistica.csv`: 167 recursos en 11 categorías, 6 de ellos de «turismo
+      accesible». **Solo tiene categoría, nombre, localidad y enlace: no hay coordenadas.**
+  - **Lo que falta, conectividad:**
+    · geolocalizar los 167 recursos (las bodegas ya tienen GPS; el resto no);
+    · tiempos **reales** entre recursos a pie, en coche y en transporte público (Google Distance
+      Matrix, ya propuesto más abajo, o un motor de rutas sobre OpenStreetMap);
+    · qué recursos están cerca entre sí y cuáles **aislados**; qué bodegas tienen alrededor
+      oferta complementaria (restaurante, museo, alojamiento);
+    · itinerarios posibles de medio día o un día, también **sin coche**.
+  - **Lo que falta, accesibilidad:**
+    · accesibilidad **física real** de cada recurso (entrada, aseo, aparcamiento) con los
+      atributos de Google Maps (ver «Atributos de Google Maps» en Datos y fuentes);
+    · accesibilidad del **recorrido completo**: ¿puede una persona con movilidad reducida o con
+      discapacidad sensorial hacer un itinerario entero por la Ruta?
+    · analizar los 6 recursos de «turismo accesible» del catálogo.
+  - **Dependencias:** GPS de los recursos (geocodificación o fichas de la Ruta), Outscraper para
+    los atributos de Google Maps, y una fuente de tiempos de viaje.
+  - **Encaje:** inteligencias de Sostenibilidad y Tecnológica; la accesibilidad universal es un
+    requisito explícito de la memoria.
 - [x] 🐛 **TRES ARREGLOS DE PRODUCTO** (17/07, a petición de Antonio: "estoy pensando en mejorar
   ENOLYTICS, no en hacer un paper"). Los tres a nivel de BODEGA; el destino no cambia.
   1. 🚨 **CRASH EN VIVO CORREGIDO:** `tabla_importancia_desempeno()` **petaba con KeyError** si

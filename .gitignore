@@ -38,3 +38,10 @@ docs/bibliografia_wos_metodo_nexus.md
 
 # Capturas del seminario Nexus (un .docx de 44 MB): pesa demasiado y no es código.
 SEMINARIO NEXUS DIC 2026/
+
+# Material interno de estudio del seminario Nexus (decidido por Antonio el 10/12/2026): la guía,
+# la presentación y su generador mencionan el artículo sin publicar y valoran con detalle el
+# producto de una empresa con nombre. Se quedan en Dropbox, para el equipo.
+docs/aprendizajes_seminario_nexus_dic2026.md
+docs/presentaciones/Seminario_Nexus_DatosTuristicos.pptx
+scripts/generar_presentacion_seminario_nexus.py
