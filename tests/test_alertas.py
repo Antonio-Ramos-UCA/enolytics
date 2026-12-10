@@ -161,6 +161,21 @@ def test_tasa_de_falsas_alarmas_acotada():
     assert evaluadas > 900 and tasa <= 5.0, f"{tasa:.1f} % de falsos avisos en {evaluadas}"
 
 
+
+def test_persistencia_un_mes_no_basta():
+    """Un solo mes malo queda «sin confirmar»; dos meses seguidos se publican."""
+    base = _serie("2022-01-01", "2026-09-01", 30, 4.6, semilla=3)
+    un_mes = pd.concat([base, _serie("2026-11-01", "2026-11-01", 30, 3.0, semilla=4)])
+    ev = al.evaluar_serie(un_mes["fecha"], un_mes["puntuacion"], CORTE)
+    assert ev["estado"] == "normal" and ev["sin_confirmar"] in ("atencion", "alerta"), ev
+    # sin la regla, ese mismo mes sí sería una señal
+    crudo = al.evaluar_serie(un_mes["fecha"], un_mes["puntuacion"], CORTE, persistencia=False)
+    assert crudo["estado"] in ("atencion", "alerta")
+    dos_meses = pd.concat([base, _serie("2026-10-01", "2026-11-01", 30, 3.0, semilla=5)])
+    ev2 = al.evaluar_serie(dos_meses["fecha"], dos_meses["puntuacion"], CORTE)
+    assert ev2["estado"] in ("atencion", "alerta") and ev2["sin_confirmar"] is None, ev2
+
+
 if __name__ == "__main__":
     fallos = 0
     for nombre, f in list(globals().items()):

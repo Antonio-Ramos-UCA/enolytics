@@ -910,7 +910,11 @@ def tabla_alertas_atributos(t: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame({
         "Estado": t["estado"].map(_icono_estado),
         "Atributo": t["serie"],
-        "Tipo": t["tipo_texto"].fillna(""),
+        "Tipo": [tt if isinstance(tt, str) and tt else
+                 (f"Sin confirmar ({alertas_mod.ESTADOS[sc]['etiqueta'].lower()})"
+                  if isinstance(sc, str) else "")
+                 for tt, sc in zip(t["tipo_texto"], t.get("sin_confirmar",
+                                                          pd.Series(None, index=t.index)))],
         "Últimos 12 meses": t["delta_12m"].map(_delta_txt),
         "Últimos 3 meses": t["delta_3m"].map(_delta_txt),
     })
@@ -1664,9 +1668,10 @@ UMBRALES_METODO = [
      "medias mensuales del Marco varían 0,115★, más del doble de lo que explicaría el azar, y "
      "sin esa corrección cualquier mes normal saltaría como alerta. También incluye la "
      "incertidumbre de la propia referencia, que es una muestra y no un valor exacto. "
-     "Calibración (simulación con 2.000 historias sin ningún cambio real por serie): una bodega "
-     "estable recibe un aviso de atención o alerta en el 4,3 % de las lecturas mensuales y una "
-     "alerta en el 0,6 %; el Marco, en el 0,8 % y el 0,02 %."),
+     "Calibración (simulación con 2.000 historias sin ningún cambio real por serie, con la "
+     "regla de persistencia): una bodega estable recibe un aviso de atención o alerta en el "
+     "2,5 % de las lecturas mensuales y una alerta en el 0,4 %; el Marco, en el 0,1 % y el "
+     "0,02 %."),
 ]
 
 UMBRALES_EQUIPO = [
@@ -1713,6 +1718,13 @@ UMBRALES_EQUIPO = [
      "entre la media de ese año y multiplicada por 100. Es fija, como en los índices "
      "oficiales: si cambiara cada año, la serie entera cambiaría de nivel y no se podrían "
      "comparar dos lecturas. Se eligió el último año completo cuando se creó el índice."),
+    ("2 meses seguidos",
+     "Regla de persistencia del motor de alertas: una atención, alerta u oportunidad solo se "
+     "publica si el mes anterior ya apuntaba en la misma dirección. Un solo mes fuera de rango "
+     "aparece en la ficha como «señal sin confirmar», sin cambiar el estado ni generar "
+     "recomendaciones. Sin esta regla, una bodega estable recibía algún aviso negativo en el "
+     "18 % de los años; con ella, en el 10 %. El precio es que una caída real se publica un "
+     "mes más tarde."),
     (f"{alertas_mod.PESO_PREVIA} reseñas",
      "Peso de la dispersión del Marco en la de cada bodega (contracción bayesiana). Una bodega "
      "con casi todo 5★ tiene una dispersión casi nula, y una sola reseña de 4★ parecería una "

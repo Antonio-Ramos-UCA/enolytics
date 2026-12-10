@@ -62,6 +62,14 @@ MIN_N_CORTA = 10
 MIN_N_REFERENCIA = 30
 MIN_N_REF_ESTACIONAL = 15  # si los mismos meses de la referencia no llegan, se usa toda
 
+# Regla de persistencia (las «reglas de rachas» de los gráficos de control): una señal
+# (atención, alerta u oportunidad) solo se publica si la lectura del mes anterior ya apuntaba
+# en la misma dirección. Un solo mes fuera de rango queda «sin confirmar»: se ve en la ficha
+# de la bodega, pero el estado público sigue siendo normal y no genera recomendaciones.
+# Decidida por Antonio el 04/12/2026, tras medir que una bodega estable recibía algún aviso
+# negativo en el 18 % de los años (scripts/tasa_falsas_alarmas.py).
+PERSISTENCIA = True
+
 Z_AVISO = 2.0             # Shewhart: límite de aviso
 Z_ACCION = 3.0            # Shewhart: límite de acción
 MIN_DELTA = 0.10          # puntos en escala 1-5 (nota o sentimiento)
@@ -236,8 +244,34 @@ def _estado_global(larga: str, corta: str, tipo: str | None) -> str:
     return "normal"
 
 
+def _sentido(estado: str) -> int:
+    """−1 si es un aviso negativo, +1 si es oportunidad, 0 en otro caso."""
+    return -1 if estado in _NEGATIVOS else (1 if estado == "oportunidad" else 0)
+
+
 def evaluar_serie(fechas, valores, corte: pd.Timestamp,
-                  sigma2_previa: float | None = None) -> dict:
+                  sigma2_previa: float | None = None,
+                  persistencia: bool | None = None) -> dict:
+    """Evalúa la serie y, con la regla de persistencia, confirma la señal con el mes anterior.
+
+    Si la lectura de `corte` da una señal y la de un mes antes no apunta en la misma
+    dirección, el estado pasa a «normal» y la señal queda en `sin_confirmar` (y su tipo, en
+    `tipo_sin_confirmar`). Sin señal, o confirmada, `sin_confirmar` es None.
+    """
+    ev = _evaluar_lectura(fechas, valores, corte, sigma2_previa)
+    ev["sin_confirmar"] = ev["tipo_sin_confirmar"] = None
+    usar = PERSISTENCIA if persistencia is None else persistencia
+    sentido = _sentido(ev["estado"])
+    if usar and sentido:
+        previa = _evaluar_lectura(fechas, valores, _mes(corte, -1), sigma2_previa)
+        if _sentido(previa["estado"]) != sentido:
+            ev["sin_confirmar"], ev["tipo_sin_confirmar"] = ev["estado"], ev["tipo"]
+            ev["estado"], ev["tipo"] = "normal", None
+    return ev
+
+
+def _evaluar_lectura(fechas, valores, corte: pd.Timestamp,
+                     sigma2_previa: float | None = None) -> dict:
     """Evalúa una serie (una observación por reseña) en la fecha de corte.
 
     `corte` es exclusivo: la ventana larga va de corte−12 meses hasta el día anterior a
@@ -305,6 +339,8 @@ def _fila(ambito: str, serie: str, ev: dict) -> dict:
         "z_3m": c["z"], "n_3m": c["n"], "n_ref": l["n_ref"],
         "periodo_12m": ev["periodo_larga"], "periodo_3m": ev["periodo_corta"],
         "periodo_ref": ev["periodo_referencia"],
+        "sin_confirmar": ev.get("sin_confirmar"),
+        "tipo_sin_confirmar": ev.get("tipo_sin_confirmar"),
     }
 
 
@@ -462,4 +498,11 @@ def texto_alerta(fila: dict | pd.Series, escala: str = "★", plano: bool = Fals
         n3 = int(fila["n_3m"])
         partes.append(f"Últimos 3 meses: {'ninguna reseña' if n3 == 0 else 'solo una reseña' if n3 == 1 else f'solo {n3} reseñas'}, "
                       f"insuficiente para evaluarlos (mínimo {MIN_N_CORTA}).")
+    if _hay(fila.get("sin_confirmar")):
+        s = ESTADOS[fila["sin_confirmar"]]["etiqueta"].lower()
+        t = f" ({TIPOS[fila['tipo_sin_confirmar']].lower()})" \
+            if _hay(fila.get("tipo_sin_confirmar")) else ""
+        aviso = (f"Señal de {s}{t} sin confirmar: este mes sale fuera de su rango, el anterior "
+                 "no. Se publicará si se repite el mes que viene.")
+        partes.append(aviso if plano else f"*{aviso}*")
     return " ".join(partes)

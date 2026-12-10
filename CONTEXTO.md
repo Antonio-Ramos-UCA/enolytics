@@ -453,8 +453,28 @@ aviso. El 4,3 % es lo esperable con dos ventanas vigiladas a 2σ.
 **Prueba nueva:** `test_tasa_de_falsas_alarmas_acotada` (1.000 historias estables de 5 reseñas al
 mes; la fórmula antigua daba 7,2 %, la corregida 3,3 %; el límite es 5 %).
 
-**Abierto, decisión de producto:** una regla de persistencia (avisar solo si se repite dos meses
-seguidos) bajaría el 18 % anual. No se ha tocado.
+### Regla de persistencia (04/12, decidida por Antonio)
+
+Una señal (atención, alerta u oportunidad) **solo se publica si el mes anterior ya apuntaba en la
+misma dirección** (`alertas.PERSISTENCIA`, en `evaluar_serie`). Un solo mes fuera de rango queda
+como «señal sin confirmar»: estado público «normal», sin recomendaciones, y en la ficha una frase en
+cursiva («… sin confirmar: se publicará si se repite el mes que viene»); en la tabla de atributos,
+«Sin confirmar (atención)». El precio: una caída real se publica un mes más tarde. Fila nueva en la
+Guía y prueba `test_persistencia_un_mes_no_basta`.
+
+| Simulación sin cambio real (2.000 historias por serie) | Sin regla | **Con regla** |
+|---|---|---|
+| Bodegas: falsa atención o alerta por lectura | 4,3 % | **2,5 %** |
+| Bodegas: falsa alerta por lectura | 0,6 % | **0,4 %** |
+| Bodegas: falsa oportunidad por lectura | 0,7 % | **0,3 %** |
+| Bodega estable con algún aviso negativo en un año (mediana) | 18 % | **10 %** |
+| … con alguna alerta en un año (mediana) | 3 % | **2,5 %** |
+| Marco: aviso negativo por lectura / algún aviso en un año | 0,8 % / 8 % | **0,1 % / 1,3 %** |
+
+**Datos reales:** hoy no cambia nada (Delgado Zuleta, Barón y Lustau ya estaban confirmadas por el
+mes anterior). Delgado Zuleta en el pasado: abril de 2026 queda «señal de atención sin confirmar» y
+la alerta se publica en mayo, como antes. **Validación retrospectiva** (495 combinaciones): 92,3 %
+normal, 2,8 % atención, 2,6 % alerta, 2,2 % oportunidad; otro 2,2 % de lecturas, sin confirmar.
 
 ## ═══ SESIÓN 2026-12-04 — FASE A DEL SEMINARIO: NIVEL DE EVIDENCIA Y VARIACIÓN INTERANUAL ═══
 
