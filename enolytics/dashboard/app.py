@@ -78,6 +78,7 @@ from enolytics.analitica import alertas as alertas_mod  # noqa: E402
 from enolytics.analitica import reputacion as rep  # noqa: E402
 from enolytics.analitica import coocurrencia as cooc  # noqa: E402
 from enolytics.analitica import competidores as competi  # noqa: E402 (solo lee CSV)
+from enolytics.analitica import bandeja as bandeja_mod  # noqa: E402
 from enolytics.dashboard import estilo  # noqa: E402
 
 # Apunta la fecha de lo recién importado, para detectar el próximo cambio.
@@ -923,6 +924,73 @@ def tabla_respuestas_marco(res: pd.DataFrame, min_resenas: int = 30) -> pd.DataF
     if not filas:
         return pd.DataFrame()
     return pd.DataFrame(filas).sort_values("% contestadas", ascending=False)
+
+
+def panel_bandeja(an_bod: pd.DataFrame, nombre: str) -> None:
+    """Bandeja de reseñas para el gestor de la bodega: qué contestar primero y borrador.
+
+    Evaluación como gestor de bodega (11/12/2026): la muestra de 15 reseñas no servía para
+    trabajar. Aquí van arriba las críticas sin contestar, con filtros y un borrador de
+    respuesta en el idioma del cliente. Del autor solo se muestra el nombre de pila.
+    """
+    df = bandeja_mod.preparar(an_bod)
+    st.markdown("##### Bandeja de reseñas")
+    if df.empty:
+        st.caption("No hay reseñas con texto para esta bodega.")
+        return
+    r = bandeja_mod.resumen(df)
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Críticas sin contestar (1-3 ★)", _num_es(r["criticas_pendientes"], 0),
+              help="Reseñas de 1 a 3 estrellas con texto y sin respuesta de la bodega.")
+    c2.metric(f"De ellas, de los últimos {bandeja_mod.DIAS_NUEVA} días",
+              _num_es(r["criticas_pendientes_nuevas"], 0))
+    c3.metric("Reseñas con texto contestadas",
+              f"{_num_es(100 * r['tasa_respuesta'], 0)} %",
+              help=f"Sobre {_num_es(r['total'], 0)} reseñas con texto.")
+    f1, f2, f3 = st.columns(3)
+    ver = f1.selectbox("Mostrar", ["Pendientes de contestar", "Solo críticas sin contestar",
+                                   "Todas"], key=f"bandeja_ver_{nombre}")
+    solo_nuevas = f2.checkbox(f"Solo de los últimos {bandeja_mod.DIAS_NUEVA} días",
+                              key=f"bandeja_nuevas_{nombre}")
+    idiomas = ["Todos"] + [nlp_idioma.nombre_idioma(c) for c in
+                           df["idioma"].dropna().value_counts().index]
+    idi = f3.selectbox("Idioma", idiomas, key=f"bandeja_idioma_{nombre}")
+    sel = df
+    if ver == "Pendientes de contestar":
+        sel = sel[sel["estado"] != "respondida"]
+    elif ver == "Solo críticas sin contestar":
+        sel = sel[sel["estado"] == "critica_sin_respuesta"]
+    if solo_nuevas:
+        sel = sel[sel["nueva"]]
+    if idi != "Todos":
+        sel = sel[sel["idioma"].map(nlp_idioma.nombre_idioma) == idi]
+    MAX = 20
+    st.caption(f"{_num_es(len(sel), 0)} reseñas con este filtro"
+               + (f"; se muestran las {MAX} primeras" if len(sel) > MAX else "")
+               + ". Orden: críticas sin contestar, luego el resto sin contestar, y dentro de "
+                 "cada grupo, las más recientes primero.")
+    for _, rv in sel.head(MAX).iterrows():
+        estrellas = "★" * int(rv["puntuacion"]) if pd.notna(rv["puntuacion"]) else ""
+        autor = str(rv["autor"]).split()[0] if pd.notna(rv["autor"]) else ""
+        fecha = rv["fecha"].strftime("%d/%m/%Y") if pd.notna(rv["fecha"]) else ""
+        atrs = list(rv["atributos"]) if "atributos" in rv and rv["atributos"] else []
+        with st.container(border=True):
+            st.markdown(
+                f"{bandeja_mod.ETIQUETA_ESTADO[rv['estado']]} · {estrellas} · {fecha} · "
+                f"{autor} · {nlp_idioma.nombre_idioma(rv['idioma']) if pd.notna(rv['idioma']) else 'idioma sin determinar'}"
+                + (f" · _{', '.join(atrs)}_" if atrs else ""))
+            st.write(str(rv["texto"]).replace("<br>", " "))
+            if rv["estado"] == "respondida":
+                with st.expander("Ver la respuesta de la bodega"):
+                    st.write(str(rv["respuesta_propietario"]))
+            else:
+                texto, cod = bandeja_mod.borrador(rv["puntuacion"], rv["idioma"], atrs)
+                with st.expander(f"Borrador de respuesta ({nlp_idioma.nombre_idioma(cod)})"):
+                    st.code(texto, language=None, wrap_lines=True)
+                    st.caption("Borrador orientativo: revíselo y personalícelo antes de "
+                               "publicarlo. Se copia con el icono de la esquina.")
+            if pd.notna(rv.get("enlace_resena")):
+                st.markdown(f"[Abrir la reseña en Google]({rv['enlace_resena']})")
 
 
 def panel_idiomas(res: pd.DataFrame, an: pd.DataFrame, ambito: str) -> None:
@@ -3511,6 +3579,9 @@ else:
         if not res_bod.empty:
             with st.container(border=True):
                 panel_alerta_bodega(nombre, res_bod)
+            if not an_bod.empty:
+                with st.container(border=True):
+                    panel_bandeja(an_bod, nombre)
             with st.container(border=True):
                 ficha_reputacion(res_bod, an_bod, f"Reputación de {nombre}")
             if "segmento_idioma" in res_bod.columns:
@@ -3627,18 +3698,6 @@ else:
                         use_container_width=True, hide_index=True,
                     )
 
-            # Muestra de reseñas con texto (máx. 15)
-            con_texto_n = int((an_bod["texto"].astype(str).str.len() > 5).sum())
-            with st.expander(f"Ver reseñas con texto ({con_texto_n})"):
-                muestra = an_bod[an_bod["texto"].astype(str).str.len() > 5].head(15)
-                for _, rv in muestra.iterrows():
-                    estrellas = "★" * int(rv["puntuacion"]) if pd.notna(rv["puntuacion"]) else ""
-                    texto = str(rv["texto"]).replace("<br>", " ")
-                    atrs = ", ".join(rv["atributos"]) if rv["atributos"] else ""
-                    with st.container(border=True):
-                        st.markdown(f"**{rv['autor']}** · {estrellas}"
-                                    + (f" · _{atrs}_" if atrs else ""))
-                        st.write(texto)
         else:
             st.caption("No hay reseñas descargadas para esta bodega.")
 
