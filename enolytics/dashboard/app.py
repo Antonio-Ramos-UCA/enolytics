@@ -650,6 +650,150 @@ def cargar_cruceros() -> pd.DataFrame:
 
 
 @st.cache_data
+def cargar_demanda_ine(nombre: str) -> pd.DataFrame:
+    """Demanda oficial del INE en los municipios del Marco (ver `ingesta/demanda_ine.py`)."""
+    ruta = config.DATOS_PROCESADO / "demanda_ine" / f"{nombre}.csv"
+    if not ruta.exists():
+        return pd.DataFrame()
+    df = pd.read_csv(ruta)
+    if {"AÑO", "MES"} <= set(df.columns):
+        df["fecha"] = pd.to_datetime(df["AÑO"].astype(int).astype(str) + "-" +
+                                     df["MES"].astype(int).astype(str) + "-01")
+    return df
+
+
+from enolytics.ingesta.demanda_ine import MUNICIPIOS_MARCO as MUNICIPIOS_MARCO_INE  # noqa: E402
+
+
+def _mun(n: str) -> str:
+    """Nombre del INE → nombre corriente («Puerto de Santa María, El» → «El Puerto…»)."""
+    base, _, art = str(n).rpartition(", ")
+    return f"{art} {base}" if base and art in ("El", "La", "Los", "Las") else str(n)
+
+
+def panel_demanda_ine() -> None:
+    """Pernoctaciones, ocupación, viviendas turísticas y procedencia real (INE).
+
+    Añadido el 11/12/2026 tras la evaluación como gestor de destino: eran los datos que más
+    se echaban de menos. Todo es oficial; la procedencia sale de la telefonía móvil.
+    """
+    eoh = cargar_demanda_ine("eoh_puntos")
+    vut = cargar_demanda_ine("viviendas_turisticas")
+    rec = cargar_demanda_ine("turismo_receptor")
+    intn = cargar_demanda_ine("turismo_interno")
+    if eoh.empty and rec.empty and intn.empty:
+        return
+    _m = lambda n: f"{int(round(n)):,}".replace(",", ".")  # noqa: E731
+
+    st.subheader("Pernoctaciones y ocupación hotelera")
+    if not eoh.empty:
+        fuente("oficial", "INE, Encuesta de Ocupación Hotelera por punto turístico (vía "
+                          "Dataestur). En el Marco solo son punto turístico Jerez, El Puerto y "
+                          "Chiclana; Sanlúcar no figura.")
+        tot = eoh[eoh["LUGAR_RESIDENCIA"] == "Total"]
+        ext = eoh[eoh["LUGAR_RESIDENCIA"] == "Residentes en el Extranjero"]
+        ult = tot["fecha"].max()
+        v12 = lambda d: d[d["fecha"] > ult - pd.DateOffset(months=12)]  # noqa: E731
+        p12 = lambda d: d[(d["fecha"] <= ult - pd.DateOffset(months=12)) &  # noqa: E731
+                          (d["fecha"] > ult - pd.DateOffset(months=24))]
+        filas = []
+        for punto, g in tot.groupby("PUNTO_TURISTICO"):
+            a, b = v12(g), p12(g)
+            pe = a["PERNOCTACIONES"].sum()
+            pe_ext = v12(ext[ext["PUNTO_TURISTICO"] == punto])["PERNOCTACIONES"].sum()
+            filas.append({
+                "Municipio": _mun(punto),
+                "Viajeros": a["VIAJEROS"].sum(),
+                "Pernoctaciones": pe,
+                "Variación": (pe / b["PERNOCTACIONES"].sum() - 1) * 100
+                             if b["PERNOCTACIONES"].sum() else None,
+                "Ocupación media (% plazas)": a["GRADO_OCUPA_PLAZAS"].mean(),
+                "Estancia (noches)": pe / a["VIAJEROS"].sum() if a["VIAJEROS"].sum() else None,
+                "Extranjeros (% pernoct.)": pe_ext / pe * 100 if pe else None,
+            })
+        t = pd.DataFrame(filas).sort_values("Pernoctaciones", ascending=False)
+        jz = t[t["Municipio"] == "Jerez de la Frontera"]
+        if not jz.empty:
+            j = jz.iloc[0]
+            c1, c2, c3, c4 = st.columns(4)
+            c1.metric("Pernoctaciones hoteleras en Jerez", _m(j["Pernoctaciones"]),
+                      f"{_num_es(j['Variación'], 1, signo=True)} % frente a los 12 anteriores"
+                      if pd.notna(j["Variación"]) else None)
+            c2.metric("Ocupación media de las plazas", f"{_num_es(j['Ocupación media (% plazas)'], 0)} %")
+            c3.metric("Estancia media", f"{_num_es(j['Estancia (noches)'], 1)} noches")
+            c4.metric("Pernoctaciones de extranjeros", f"{_num_es(j['Extranjeros (% pernoct.)'], 0)} %")
+            st.caption(f"Últimos 12 meses con dato (hasta {ult:%m/%Y}).")
+        tabla = t.copy()
+        for c, f in [("Viajeros", _m), ("Pernoctaciones", _m),
+                     ("Variación", lambda v: f"{_num_es(v, 1, signo=True)} %" if pd.notna(v) else "—"),
+                     ("Ocupación media (% plazas)", lambda v: f"{_num_es(v, 0)} %"),
+                     ("Estancia (noches)", lambda v: _num_es(v, 1)),
+                     ("Extranjeros (% pernoct.)", lambda v: f"{_num_es(v, 0)} %")]:
+            tabla[c] = tabla[c].map(f)
+        st.dataframe(tabla, use_container_width=True, hide_index=True)
+
+        # Ocupación mes a mes: dónde hay hueco para llenar
+        _oc = (tot[tot["fecha"] > ult - pd.DateOffset(months=24)]
+               .assign(Municipio=lambda d: d["PUNTO_TURISTICO"].map(_mun))
+               .pivot_table(index="fecha", columns="Municipio", values="GRADO_OCUPA_PLAZAS"))
+        if not _oc.empty and "Jerez de la Frontera" in _oc.columns:
+            _j = tot[(tot["PUNTO_TURISTICO"] == "Jerez de la Frontera")]
+            _j = _j[_j["fecha"] > ult - pd.DateOffset(months=12)].set_index("fecha")
+            _min, _max = _j["GRADO_OCUPA_PLAZAS"].idxmin(), _j["GRADO_OCUPA_PLAZAS"].idxmax()
+            hallazgo(f"**Hueco hotelero.** En Jerez, la ocupación de las plazas va del "
+                     f"**{_num_es(_j.loc[_min, 'GRADO_OCUPA_PLAZAS'], 0)} %** "
+                     f"({_min:%m/%Y}) al **{_num_es(_j.loc[_max, 'GRADO_OCUPA_PLAZAS'], 0)} %** "
+                     f"({_max:%m/%Y}). Los meses bajos son los que una oferta enoturística con "
+                     f"pernoctación puede ayudar a llenar.")
+            st.markdown("**Ocupación de las plazas hoteleras, mes a mes (%)**")
+            lineas(_oc, alto=300)
+
+    if not vut.empty:
+        _u = vut.sort_values("fecha").groupby("MUNICIPIO").tail(1)
+        _fecha = vut["fecha"].max()
+        with st.expander(f"Viviendas turísticas por municipio ({_fecha:%m/%Y})"):
+            fuente("oficial", "INE, viviendas turísticas por municipio (vía Dataestur).")
+            st.dataframe(pd.DataFrame({
+                "Municipio": _u["MUNICIPIO"].map(_mun),
+                "Viviendas turísticas": _u["VIVIENDAS_TURISTICAS"].map(_m),
+                "Plazas": _u["PLAZAS"].map(_m),
+            }).sort_values("Municipio"), use_container_width=True, hide_index=True)
+
+    if rec.empty and intn.empty:
+        return
+    st.subheader("De dónde vienen los turistas que pernoctan en el Marco")
+    fuente("oficial", "INE, estadística experimental de turismo con telefonía móvil (vía "
+                      "Dataestur). Cuenta a quien pasa la noche en el municipio, no a quien va y "
+                      "vuelve en el día. Suma de los nueve municipios del Marco.")
+    c1, c2 = st.columns(2)
+    if not rec.empty:
+        _ua = int(rec.groupby("AÑO")["MES"].nunique().pipe(lambda s_: s_[s_ >= 12]).index.max())
+        r = rec[(rec["AÑO"] == _ua) & (~rec["PAIS_ORIGEN"].str.startswith("Total"))]
+        top = r.groupby("PAIS_ORIGEN")["TURISTAS"].sum().sort_values(ascending=False)
+        with c1:
+            st.markdown(f"**Extranjeros por país ({_ua})**")
+            barras(top.head(10).sort_values(), horizontal=True, alto=320)
+    if not intn.empty:
+        _ui = int(intn.groupby("AÑO")["MES"].nunique().pipe(lambda s_: s_[s_ >= 12]).index.max())
+        n = intn[(intn["AÑO"] == _ui) & (~intn["MUNICIPIO_ORIGEN"].str.startswith("Total"))]
+        n = n[~n["MUNICIPIO_ORIGEN"].isin(MUNICIPIOS_MARCO_INE)]
+        orig = (n.assign(MUNICIPIO_ORIGEN=n["MUNICIPIO_ORIGEN"].map(_mun))
+                .groupby("MUNICIPIO_ORIGEN")["TURISTAS"].sum().sort_values(ascending=False))
+        tot_n = intn[(intn["AÑO"] == _ui) &
+                     (intn["MUNICIPIO_ORIGEN"] == "Total Nacional")]["TURISTAS"].sum()
+        with c2:
+            st.markdown(f"**Residentes en España por municipio de origen ({_ui})**")
+            barras(orig.head(10).sort_values(), horizontal=True, alto=320)
+        if tot_n and not orig.empty:
+            hallazgo(f"**Mercado de proximidad.** **{orig.index[0]}** es el primer origen del "
+                     f"turista nacional que pernocta en el Marco: "
+                     f"**{_num_es(orig.iloc[0] / tot_n * 100, 0)} %** del total, por delante "
+                     f"de {orig.index[1]} ({_num_es(orig.iloc[1] / tot_n * 100, 0)} %). "
+                     f"Es el público natural de una escapada enoturística de fin de semana.")
+    st.caption("Las cifras son la suma de los turistas de cada mes del año.")
+
+
+@st.cache_data
 def estacionalidad_resenas(res: pd.DataFrame) -> pd.Series:
     """Reparto de reseñas por mes — *proxy* de la estacionalidad de las visitas."""
     if res.empty or "fecha" not in res.columns:
@@ -2662,6 +2806,10 @@ if rol == VISTA_INTELIGENCIAS:
                           help="Visitas registradas a bodegas y museos del vino del Marco, "
                                "según el observatorio de ACEVIN.")
                 fuente("oficial", "ACEVIN — Observatorio Turístico de las Rutas del Vino.")
+
+        # --- Pernoctaciones, ocupación y procedencia real (INE, 11/12/2026) ---
+        with st.container(border=True):
+            panel_demanda_ine()
 
         # --- Perfil del enoturista (benchmark NACIONAL de ACEVIN) ---
         if not acevin_demanda.empty:

@@ -63,9 +63,9 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
 - [x] (**Hecho**) Rioja Alta frente al Marco: avisar de que son solo 3 rutas con dato de ingresos.
 
 **5. Lo que falta (por orden de valor)**
-- [ ] Pernoctaciones y ocupación (INE, Encuesta de Ocupación Hotelera) de Jerez, El Puerto y
+- [x] (**Hecho el 11/12:** `ingesta/demanda_ine.py` y panel al principio de Visitantes; Jerez, El Puerto y Chiclana, Sanlúcar no es punto turístico del INE) Pernoctaciones y ocupación (INE, Encuesta de Ocupación Hotelera) de Jerez, El Puerto y
   Sanlúcar, y las viviendas turísticas.
-- [ ] Movilidad INE por telefonía móvil (ya en la lista).
+- [x] (**Hecho el 11/12:** turismo receptor por país y turismo interno por municipio de origen, nueve municipios del Marco, 2019-2026. **Falta:** usarlo en el motor de recomendaciones y en lugar del idioma de las reseñas) Movilidad INE por telefonía móvil (ya en la lista).
 - [ ] Bandeja de reseñas por bodega: nuevas y críticas sin contestar arriba, filtros, borrador
   de respuesta en el idioma del cliente y aviso por correo.
 - [ ] Temas concretos sacados de las reseñas: horarios, idioma de la visita, precio
