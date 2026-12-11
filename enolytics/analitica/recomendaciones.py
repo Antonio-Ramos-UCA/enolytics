@@ -285,6 +285,7 @@ def recomendaciones_destino(
     trends=None, accesibilidad=None, transporte=None, auditoria=None,
     sostenibilidad=None, resumen_dipa=None, tabla_ipa=None, respuestas=None,
     anotadas=None, aereo_mercados=None, aereo_capacidad=None, cruceros=None,
+    aereo_puertas=None,
     alerta=None, alertas_atributos=None,
 ) -> list[Recomendacion]:
     """Genera las recomendaciones para el conjunto del Marco de Jerez.
@@ -383,8 +384,10 @@ def recomendaciones_destino(
                         diagnostico=(f"El Marco ingresa **{foco['eur_vis'].iloc[0]:.1f} € por "
                                      f"visitante**, frente a los **{mejor['eur_vis']:.1f} €** de "
                                      f"{mejor['ruta']}: **{brecha:.1f} € menos por cada visita**. "
-                                     f"Lidera en volumen, pero monetiza peor.{comparativa}"),
-                        accion=("Revisar el precio de la visita (hoy por debajo del potencial), "
+                                     f"Lidera en volumen, pero monetiza peor.{comparativa} "
+                                     f"Ojo: solo {len(ing)} rutas publican ingresos y "
+                                     f"visitantes, así que la comparación es limitada."),
+                        accion=("Revisar el precio de la visita, "
                                 "impulsar la venta en tienda y crear **experiencias premium** "
                                 "(catas verticales, maridajes, visitas privadas)."),
                         fuente=f"ACEVIN {anio_i}",
@@ -410,18 +413,21 @@ def recomendaciones_destino(
                     prioridad="alta", inteligencia="Mercado",
                     titulo="Invertir en captación y posicionamiento digital",
                     diagnostico=(f"El Marco es **1º de España en visitantes reales**, pero **no "
-                                 f"lidera el interés de búsqueda** en Google: por delante está "
-                                 f"*{lider.replace('bodegas ', '')}*. La evidencia apunta a que "
-                                 f"el destino convierte bien pero tiene menos visibilidad "
-                                 f"digital que su competencia."),
+                                 f"lidera el interés de búsqueda en Google desde España**: por "
+                                 f"delante está *{lider.replace('bodegas ', '')}*. Apunta a menos "
+                                 f"visibilidad digital que su competencia en el mercado "
+                                 f"nacional; la demanda internacional, que busca «sherry», no "
+                                 f"está medida aquí."),
                     accion=("Reforzar SEO y contenidos del destino, campañas de búsqueda pagada "
                             "en los mercados emisores y presencia en plataformas de reserva. "
                             "El margen de crecimiento estaría en la fase de *descubrimiento*."),
                     fuente="Google Trends + ACEVIN",
-                    senales=[f"interés de búsqueda por debajo de {lider.replace('bodegas ', '')} "
-                             f"(Google Trends)"],
-                    supuestos=["que los términos de búsqueda elegidos representan el interés "
-                               "por cada ruta"]))
+                    senales=[f"interés de búsqueda desde España por debajo de "
+                             f"{lider.replace('bodegas ', '')} (Google Trends)"],
+                    supuestos=["que los términos de búsqueda elegidos («bodegas Jerez», "
+                               "«bodegas Rioja»…) representan el interés por cada ruta",
+                               "que lo que pasa en España vale para los mercados "
+                               "internacionales"]))
 
     # --- 3-ter. Cruceristas: mercado cautivo a 40 minutos (Mercado) ---
     if not _vacio(cruceros) and not _vacio(acevin):
@@ -445,8 +451,8 @@ def recomendaciones_destino(
                     ultimo = (f" En {anio_u} fueron " + f"{n_u:,}".replace(",", ".") +
                               f" ({var} %).")
                 recs.append(Recomendacion(
-                    prioridad="alta", inteligencia="Mercado",
-                    titulo="Captar al crucerista: un mercado a 40 minutos del Marco",
+                    prioridad="media", inteligencia="Mercado",
+                    titulo="Explorar el crucerista como cliente de otoño",
                     diagnostico=(f"En {anio_c} desembarcaron **{n_cru:,}".replace(",", ".") +
                                  f" cruceristas** en la Bahía de Cádiz, **más que los "
                                  f"{n_bod:,}".replace(",", ".") +
@@ -461,34 +467,66 @@ def recomendaciones_destino(
                     senales=[f"{n_cru:,}".replace(",", ".") + f" cruceristas en {anio_c}, más "
                              f"que los visitantes de todas las bodegas (Dataestur + ACEVIN)"],
                     supuestos=["que una parte de los cruceristas contrataría una excursión "
-                               "enoturística: no hay dato de esa conversión"]))
+                               "enoturística: no hay dato de esa conversión"],
+                    # Sin dato de conversión, comparar cruceristas con visitantes de bodega es
+                    # una relación plausible, no medida (evaluación del 11/12/2026): la mayoría
+                    # hace Cádiz o Sevilla en el día.
+                    evidencia="hipotesis"))
 
-    # --- 3-bis. Demanda aérea sin conectividad directa (Mercado) ---
+    # --- 3-bis. Demanda aérea sin vuelo directo a Jerez (Mercado) ---
+    # Rehecha el 11/12/2026 (evaluación como gestor): antes proponía negociar rutas directas a
+    # Jerez desde EE. UU. o Italia, que no es realista. El visitante internacional entra sobre
+    # todo por Sevilla y Málaga; si su país vuela allí, lo que falta es el trayecto final.
     if not _vacio(aereo_mercados) and not _vacio(aereo_capacidad):
         mer = aereo_mercados[aereo_mercados["pais"] != "Total"].copy()
         asientos = (aereo_capacidad[aereo_capacidad["PAIS_ORIGEN"] != "Total"]
                     .groupby("PAIS_ORIGEN")["ASIENTOS"].sum())
         mer["asientos"] = mer["pais"].map(asientos).fillna(0)
-        sin_vuelo = mer[(mer["asientos"] == 0) & (mer["busquedas"] >= 100_000)]
+        sin_vuelo = (mer[(mer["asientos"] == 0) & (mer["busquedas"] >= 100_000)]
+                     .sort_values("busquedas", ascending=False))
         if not sin_vuelo.empty:
             total_b = int(sin_vuelo["busquedas"].sum())
-            paises = ", ".join(sin_vuelo.sort_values("busquedas", ascending=False)
-                               .head(4)["pais"].tolist())
-            recs.append(Recomendacion(
-                prioridad="alta", inteligencia="Mercado",
-                titulo="Negociar rutas aéreas directas con los mercados que ya generan demanda de búsqueda",
-                diagnostico=(f"**{total_b:,}".replace(",", ".") +
-                             f" búsquedas de vuelo a Jerez proceden de países **sin un solo "
-                             f"asiento directo**: {paises}. La demanda **ya existe y está "
-                             f"medida**; lo que falta es la conexión aérea."),
-                accion=("Llevar estos datos a la mesa de negociación con aerolíneas y con el "
-                        "Patronato de Turismo: es **intención de viaje cuantificada**, el tipo "
-                        "de argumento que más pesa para abrir una ruta."),
-                fuente="Dataestur — conectividad aérea",
-                senales=[f"{total_b:,}".replace(",", ".") + " búsquedas de vuelo desde países "
-                         "sin asientos directos (Dataestur)"],
-                supuestos=["que una parte suficiente de esas búsquedas se convertiría en viajes "
-                           "si hubiera vuelo directo"]))
+            m = lambda n: f"{int(n):,}".replace(",", ".")  # noqa: E731
+            con_puerta = []
+            if not _vacio(aereo_puertas):
+                pu = (aereo_puertas[aereo_puertas["PAIS_ORIGEN"] != "Total"]
+                      .groupby("PAIS_ORIGEN")["ASIENTOS"].sum())
+                con_puerta = [p_ for p_ in sin_vuelo["pais"] if pu.get(p_, 0) > 0]
+            paises = ", ".join(sin_vuelo.head(4)["pais"].tolist())
+            senales = [f"{m(total_b)} búsquedas de vuelo a Jerez desde países sin asiento "
+                       f"directo a Jerez (Dataestur)"]
+            if con_puerta:
+                senales.append(f"{len(con_puerta)} de {len(sin_vuelo)} de esos países tienen "
+                               f"vuelo directo a Sevilla o Málaga (Dataestur)")
+                recs.append(Recomendacion(
+                    prioridad="media", inteligencia="Mercado",
+                    titulo="Atraer desde Sevilla y Málaga la demanda que no vuela a Jerez",
+                    diagnostico=(f"**{m(total_b)} búsquedas de vuelo a Jerez** proceden de "
+                                 f"países sin asiento directo a este aeropuerto ({paises}). "
+                                 f"Pero **{len(con_puerta)} de {len(sin_vuelo)} sí vuelan a "
+                                 f"Sevilla o Málaga**: la demanda existe y el avión también; lo "
+                                 f"que falta es el trayecto final hasta el Marco."),
+                    accion=("Promocionar el Marco en esos mercados como escapada desde Sevilla y "
+                            "Málaga, con el trayecto explicado (tren desde Sevilla, en torno a "
+                            "una hora) y acuerdos de traslado con receptivos. Una ruta directa a "
+                            "Jerez solo tendría sentido para un mercado con mucha demanda y sin "
+                            "otra puerta de entrada."),
+                    fuente="Dataestur — conectividad aérea de Jerez, Sevilla y Málaga",
+                    senales=senales,
+                    supuestos=["que quien busca vuelo a Jerez aceptaría llegar por Sevilla o "
+                               "Málaga si conoce el trayecto"],
+                    evidencia="moderada"))
+            else:
+                recs.append(Recomendacion(
+                    prioridad="media", inteligencia="Mercado",
+                    titulo="Demanda de vuelo a Jerez sin conexión directa",
+                    diagnostico=(f"**{m(total_b)} búsquedas de vuelo a Jerez** proceden de "
+                                 f"países sin asiento directo ({paises})."),
+                    accion=("Comprobar si esos mercados llegan por Sevilla o Málaga antes de "
+                            "plantear una ruta nueva."),
+                    fuente="Dataestur — conectividad aérea",
+                    senales=senales,
+                    supuestos=["que una parte de esas búsquedas se convertiría en viajes"]))
 
     # --- 4. Accesibilidad sensorial inexistente (Tecnológica) ---
     if not _vacio(accesibilidad):

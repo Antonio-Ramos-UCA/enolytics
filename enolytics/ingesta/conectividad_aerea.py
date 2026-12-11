@@ -92,6 +92,35 @@ def resumen_mercados(busquedas: pd.DataFrame, reservas: pd.DataFrame) -> pd.Data
     return m.sort_values("busquedas", ascending=False).round(2)
 
 
+# Aeropuertos por los que entra de verdad el visitante internacional del Marco (evaluación
+# del 11/12/2026): mirar solo Jerez llevaba a proponer vuelos directos imposibles.
+PUERTAS = ("Sevilla", "Málaga")
+
+
+def descargar_capacidad_puertas(desde_anio: int = 2025, verbose: bool = True) -> pd.DataFrame:
+    """Asientos programados por país de origen hacia Sevilla y Málaga.
+
+    Guarda `capacidad_puertas.csv` (ciudad, país, año, mes, asientos). Sirve para saber si un
+    mercado sin vuelo directo a Jerez sí lo tiene a otro aeropuerto cercano.
+    """
+    endpoint, _ = CONJUNTOS["capacidad"]
+    partes = []
+    for ciudad in PUERTAS:
+        df = dataestur.consultar(endpoint, **{"desde (año)": desde_anio,
+                                              "Ciudad destino": ciudad})
+        if df.empty:
+            continue
+        df = df[df["CIUDAD_DESTINO"] == ciudad]
+        partes.append(df[["CIUDAD_DESTINO", "PAIS_ORIGEN", "AÑO", "MES", "ASIENTOS"]])
+        if verbose:
+            print(f"  ✓ {ciudad}: {len(df)} filas")
+    if not partes:
+        return pd.DataFrame()
+    out = pd.concat(partes, ignore_index=True)
+    out.to_csv(_destino() / "capacidad_puertas.csv", index=False)
+    return out
+
+
 def descargar_todo(desde_anio: int = 2023, verbose: bool = True) -> dict[str, pd.DataFrame]:
     """Descarga los cuatro conjuntos y calcula el resumen por mercado emisor."""
     config.asegurar_directorios()
@@ -129,6 +158,7 @@ def descargar_todo(desde_anio: int = 2023, verbose: bool = True) -> dict[str, pd
                 print(f"  {str(x['pais'])[:16]:16} {int(x['busquedas']):>11,} "
                       f"{int(x['reservas']):>9,} {conv:>7} {x['antelacion_busqueda']:>6.0f} d"
                       .replace(",", "."))
+    datos["capacidad_puertas"] = descargar_capacidad_puertas(verbose=verbose)
     return datos
 
 

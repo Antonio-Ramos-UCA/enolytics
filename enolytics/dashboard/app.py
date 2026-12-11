@@ -1425,6 +1425,7 @@ cruceros = cargar_cruceros()
 aereo_mercados = cargar_aereo("mercados")
 aereo_busquedas = cargar_aereo("busquedas")
 aereo_capacidad = cargar_aereo("capacidad")
+aereo_puertas = cargar_aereo("capacidad_puertas")  # Sevilla y Málaga (11/12/2026)
 acevin = cargar_acevin()
 acevin_oferta = cargar_acevin_oferta()
 acevin_ingresos = cargar_acevin_ingresos()
@@ -1584,6 +1585,7 @@ if rol in (VISTA_RESUMEN, VISTA_INTELIGENCIAS):
         sostenibilidad=sostenibilidad, resumen_dipa=resumen_dipa(evolucion),
         tabla_ipa=tabla_ipa, respuestas=tabla_respuestas, anotadas=anotadas,
         aereo_mercados=aereo_mercados, aereo_capacidad=aereo_capacidad,
+        aereo_puertas=aereo_puertas,
         cruceros=cruceros,
         alerta=alerta_de(alertas_mod.DESTINO), alertas_atributos=calcular_alertas()[2],
     )
@@ -2235,10 +2237,11 @@ if rol == VISTA_INTELIGENCIAS:
                         f"**Ingreso por visitante.** El Marco ingresa **{_num_es(epv_marco, 1)} €** por "
                         f"visitante; *{mejor['ruta']}*, **{_num_es(mejor['eur_por_visitante'], 1)} €**. "
                         f"{situa}Lidera en número de visitantes, pero obtiene menos ingreso de "
-                        f"cada visita. El margen está en el precio de la visita, la venta en "
-                        f"tienda y las experiencias de mayor valor."
+                        f"cada visita. Puede estar en el precio de la visita, la venta en "
+                        f"tienda o las experiencias de mayor valor; los datos no lo separan."
                     )
-                st.caption("Cobertura parcial: ACEVIN solo publica en texto los ingresos de algunas rutas.")
+                st.caption(f"Cobertura parcial: ACEVIN solo publica ingresos y visitantes de "
+                           f"{len(mon)} rutas, así que la comparación es limitada.")
                 st.divider()
         if gasto_anio.empty:
             st.info("Sin datos de gasto todavía.")
@@ -2388,22 +2391,42 @@ if rol == VISTA_INTELIGENCIAS:
                              .sort_values("busquedas", ascending=False))
                 if not sin_vuelo.empty:
                     total_b = int(sin_vuelo["busquedas"].sum())
-                    hallazgo(
-                        f"**Demanda sin vuelo directo.** **{total_b:,}".replace(",", ".") +
-                        f"** búsquedas de vuelo a Jerez proceden de países sin ningún asiento "
-                        f"directo programado. Los principales: " +
-                        ", ".join(f"{r['pais']} ({int(r['busquedas']):,})".replace(",", ".")
-                                  for _, r in sin_vuelo.head(4).iterrows()) + "."
-                    )
-                    st.caption("Países con demanda de búsqueda alta y **cero conectividad directa**")
-                    st.dataframe(
-                        sin_vuelo[["pais", "busquedas", "reservas", "conversion_pct",
-                                   "antelacion_busqueda", "estancia_prevista"]].rename(columns={
-                            "pais": "País", "busquedas": "Búsquedas", "reservas": "Reservas",
-                            "conversion_pct": "Conversión %",
-                            "antelacion_busqueda": "Antelación (días)",
-                            "estancia_prevista": "Estancia prevista (días)"}),
-                        use_container_width=True, hide_index=True)
+                    # ¿Tienen vuelo a Sevilla o Málaga? (evaluación del 11/12/2026: el
+                    # visitante internacional entra sobre todo por esos aeropuertos).
+                    if not aereo_puertas.empty:
+                        _pu = (aereo_puertas[aereo_puertas["PAIS_ORIGEN"] != "Total"]
+                               .groupby(["PAIS_ORIGEN", "CIUDAD_DESTINO"])["ASIENTOS"].sum()
+                               .unstack(fill_value=0))
+                        for _c in ("Sevilla", "Málaga"):
+                            sin_vuelo[f"asientos_{_c}"] = (sin_vuelo["pais"].map(
+                                _pu[_c] if _c in _pu.columns else {}).fillna(0).astype(int))
+                    _m = lambda n: f"{int(n):,}".replace(",", ".")  # noqa: E731
+                    _con_puerta = (sin_vuelo[(sin_vuelo.get("asientos_Sevilla", 0) > 0) |
+                                             (sin_vuelo.get("asientos_Málaga", 0) > 0)]
+                                   if "asientos_Sevilla" in sin_vuelo.columns else
+                                   sin_vuelo.iloc[0:0])
+                    _txt = (f"**Demanda sin vuelo directo a Jerez.** **{_m(total_b)}** búsquedas "
+                            f"de vuelo a Jerez proceden de países sin asiento directo a este "
+                            f"aeropuerto. Los principales: " +
+                            ", ".join(f"{r['pais']} ({_m(r['busquedas'])})"
+                                      for _, r in sin_vuelo.head(4).iterrows()) + ".")
+                    if not _con_puerta.empty:
+                        _txt += (f" **{len(_con_puerta)} de {len(sin_vuelo)} sí tienen vuelo "
+                                 f"directo a Sevilla o Málaga**: para ellos, lo que falta no es "
+                                 f"el avión sino el trayecto final hasta el Marco.")
+                    hallazgo(_txt)
+                    st.caption("Países con demanda de búsqueda alta y sin vuelo directo a Jerez")
+                    _cols = {"pais": "País", "busquedas": "Búsquedas a Jerez",
+                             "asientos_Sevilla": "Asientos a Sevilla",
+                             "asientos_Málaga": "Asientos a Málaga",
+                             "antelacion_busqueda": "Antelación (días)",
+                             "estancia_prevista": "Estancia prevista (días)"}
+                    _cols = {k: v for k, v in _cols.items() if k in sin_vuelo.columns}
+                    st.dataframe(sin_vuelo[list(_cols)].rename(columns=_cols),
+                                 use_container_width=True, hide_index=True)
+                    st.caption("Asientos programados desde 2025 (Dataestur). Desde Sevilla, el "
+                               "tren llega a Jerez en torno a una hora; desde Málaga, unas dos "
+                               "horas y media por carretera.")
 
             # --- Ranking de mercados emisores (detalle, plegado) ---
             top = mer.sort_values("busquedas", ascending=False).head(12)
@@ -2439,7 +2462,7 @@ if rol == VISTA_INTELIGENCIAS:
                 ini, fin = serie_foco.head(n).mean(), serie_foco.tail(n).mean()
                 var = (fin - ini) / ini * 100 if ini else 0.0
 
-                fuente("observado", "Google Trends, término «bodegas [zona]». Escala relativa de 0 a 100, no volumen de búsquedas.")
+                fuente("observado", "Google Trends, búsquedas **desde España** del término «bodegas [zona]». Escala relativa de 0 a 100, no volumen de búsquedas. La demanda internacional («sherry») no está incluida.")
                 c1, c2, c3 = st.columns(3)
                 etq_foco = foco.replace("bodegas ", "").strip()
                 c1.metric(f"Posición de {etq_foco}", f"{rank}º de {len(termcols)}",
@@ -2910,8 +2933,8 @@ if rol == VISTA_INTELIGENCIAS:
             if len(por_pais) <= 12:
                 hallazgo(
                     f"**Conectividad aérea.** Solo {len(por_pais)} países tienen vuelo directo "
-                    f"a Jerez. Es una limitación de la infraestructura del destino; la demanda "
-                    f"que queda sin atender se ve en la pestaña *Mercado*."
+                    f"a Jerez. El resto llega sobre todo por Sevilla y Málaga, mucho mejor "
+                    f"conectados: en la pestaña *Mercado* se ve qué mercados lo hacen."
                 )
 
             # Evolución mensual de asientos (estacionalidad de la oferta aérea)

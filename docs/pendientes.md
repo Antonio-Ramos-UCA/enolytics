@@ -55,12 +55,12 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
 - [x] (**Hecho en parte:** «Núcleo» en vez de «Core», nota frente a la media del grupo y mapa plegado. **Falta:** comparar atributos y precio con el grupo) Grupo competitivo: explicar por qué es competidor, etiquetas en español y comparar la
   bodega con su grupo, no con la media del Marco.
 
-**4. Diagnósticos poco creíbles**
-- [ ] Vuelos: incluir Sevilla y Málaga como puertas de entrada; no proponer rutas directas a
+**4. Diagnósticos poco creíbles ✅ HECHO el 11/12 (sin commit todavía)**
+- [x] (**Hecho:** nueva descarga `capacidad_puertas.csv` de Dataestur; la recomendación pasa a «Atraer desde Sevilla y Málaga…», prioridad media: los 7 países sin vuelo a Jerez sí vuelan a Sevilla o Málaga) Vuelos: incluir Sevilla y Málaga como puertas de entrada; no proponer rutas directas a
   Jerez desde EE. UU. o Italia.
-- [ ] Cruceristas: dato 2025; presentar como hipótesis mientras no haya dato de conversión.
-- [ ] Google Trends: añadir «sherry» para la demanda internacional.
-- [ ] Rioja Alta frente al Marco: avisar de que son solo 3 rutas con dato de ingresos.
+- [x] (**Hecho:** «Explorar el crucerista como cliente de otoño», hipótesis, prioridad media) Cruceristas: dato 2025; presentar como hipótesis mientras no haya dato de conversión.
+- [~] Google Trends: añadir «sherry» para la demanda internacional. **Hecho en parte:** el diagnóstico y la fuente dicen ya «búsquedas desde España». **Falta:** consulta mundial («sherry wine» frente a «rioja wine»…); `pytrends` no está instalado en el iMac (está en `requirements-dev.txt`).
+- [x] (**Hecho**) Rioja Alta frente al Marco: avisar de que son solo 3 rutas con dato de ingresos.
 
 **5. Lo que falta (por orden de valor)**
 - [ ] Pernoctaciones y ocupación (INE, Encuesta de Ocupación Hotelera) de Jerez, El Puerto y
