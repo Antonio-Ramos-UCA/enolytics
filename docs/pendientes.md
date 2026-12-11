@@ -41,18 +41,18 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
 - [ ] Acceso privado por bodega a su ficha.
 - [ ] Sin nombre de autor en las reseñas (enlaza con el bloque RGPD de abajo).
 
-**3. Recortar**
-- [ ] Llevar a Metodología los desplegables «Categoría SEGITTUR · Indicadores previstos».
-- [ ] Reducir el perfil nacional de ACEVIN a una línea.
-- [ ] Gráficos de método (co-ocurrencias, Kano, DIPA, IPA/IPCA/DIPCA de bodega): dejar una
+**3. Recortar ✅ casi todo HECHO el 11/12 (sin commit todavía)**
+- [x] (**Hecho**) Llevar a Metodología los desplegables «Categoría SEGITTUR · Indicadores previstos».
+- [x] (**Hecho:** una línea y el resto plegado) Reducir el perfil nacional de ACEVIN a una línea.
+- [x] (**Hecho:** frase de conclusión y gráfico plegado en IPA, perfil, DIPA y co-ocurrencias; en la ficha de bodega, una lista «por delante / en línea / por detrás del Marco» antes del desplegable) Gráficos de método (co-ocurrencias, Kano, DIPA, IPA/IPCA/DIPCA de bodega): dejar una
   frase de conclusión y mover el gráfico a un desplegable o a Metodología.
-- [ ] Recomendaciones: de 3 a 5 por destino o bodega, sin repeticiones (Organización y reserva
+- [x] (**Hecho en parte:** máximo 3 de prioridad alta por lista, ordenadas por evidencia; «Organización y reserva» ya no se repite; el zoom pasa a prioridad media. **Falta:** reducir el número total en el destino, hoy 12) Recomendaciones: de 3 a 5 por destino o bodega, sin repeticiones (Organización y reserva
   sale 3 veces), sin «pierde terreno» con diferencias mínimas, ordenadas por impacto (hoy el
   zoom de la web sale en rojo).
-- [ ] Semáforo por área: hoy cuenta recomendaciones (circular). Replantearlo o quitarlo.
-- [ ] Escenarios: combinados, con coste y plazo, o quitarlo.
+- [x] (**Hecho:** quitado del Resumen, decisión de Antonio) Semáforo por área: hoy cuenta recomendaciones (circular). Replantearlo o quitarlo.
+- [x] (**Hecho:** simulador combinado de tres palancas con la descomposición en cascada; fuera «Respuesta a críticas» y «Calidad percibida». **Falta:** coste y plazo) Escenarios: combinados, con coste y plazo, o quitarlo.
 - [ ] Ficha de bodega: convertirla en «revisa tu ficha» (qué falta o está desactualizado).
-- [ ] Grupo competitivo: explicar por qué es competidor, etiquetas en español y comparar la
+- [x] (**Hecho en parte:** «Núcleo» en vez de «Core», nota frente a la media del grupo y mapa plegado. **Falta:** comparar atributos y precio con el grupo) Grupo competitivo: explicar por qué es competidor, etiquetas en español y comparar la
   bodega con su grupo, no con la media del Marco.
 
 **4. Diagnósticos poco creíbles**

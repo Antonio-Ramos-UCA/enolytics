@@ -221,7 +221,7 @@ def generar_pdf_bodega(nombre: str, recs: list, res_bod: pd.DataFrame,
             pdf.cell(78, 5, _t(str(r["competidor"])[:42]))
             pdf.set_font("Helvetica", "B", 8.5)
             pdf.set_text_color(*CAOBA)
-            pdf.cell(24, 5, _t(str(r["tipo"])))
+            pdf.cell(24, 5, _t("Núcleo" if r["tipo"] == "Core" else str(r["tipo"])))
             pdf.set_font("Helvetica", "", 8.5)
             pdf.set_text_color(*GRIS)
             pdf.cell(0, 5, _t(f"{str(r['rating_comp'])}*  ·  {r['localidad_comp']}"),
@@ -229,7 +229,7 @@ def generar_pdf_bodega(nombre: str, recs: list, res_bod: pd.DataFrame,
         pdf.ln(1)
         pdf.set_font("Helvetica", "I", 7.5)
         pdf.set_text_color(*GRIS)
-        pdf.multi_cell(W, 3.6, _t("Core: mismo cliente y recursos semejantes (competencia "
+        pdf.multi_cell(W, 3.6, _t("Núcleo: mismo cliente y recursos semejantes (competencia "
                                   "directa) · Sustituto: mismo cliente, recursos distintos · "
                                   "Marginal: recursos semejantes, otro cliente · Potencial: "
                                   "distinto en ambos ejes."),

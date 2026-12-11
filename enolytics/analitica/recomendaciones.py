@@ -115,9 +115,27 @@ class Recomendacion:
         return " ".join(partes)
 
 
-def ordenar(recs: list[Recomendacion]) -> list[Recomendacion]:
-    """Ordena por prioridad (alta primero)."""
-    return sorted(recs, key=lambda r: PRIORIDADES.get(r.prioridad, 9))
+# Máximo de recomendaciones de prioridad alta por lista (evaluación del 11/12/2026: el
+# destino tenía 9 de 13 en alta, y si todo es urgente, nada lo es).
+MAX_ALTA = 3
+
+
+def ordenar(recs: list[Recomendacion], max_alta: int = MAX_ALTA) -> list[Recomendacion]:
+    """Ordena por prioridad y, dentro de ella, por evidencia (la más sólida primero).
+
+    Solo las `max_alta` primeras de prioridad alta la conservan; las demás pasan a media.
+    La ordenación es estable: a igual prioridad y evidencia, manda el orden de las reglas.
+    """
+    clave = lambda r: (PRIORIDADES.get(r.prioridad, 9),  # noqa: E731
+                       -_RANGO_EVIDENCIA.get(r.evidencia, 0))
+    recs = sorted(recs, key=clave)
+    n_alta = 0
+    for r in recs:
+        if r.prioridad == "alta":
+            n_alta += 1
+            if n_alta > max_alta:
+                r.prioridad = "media"
+    return sorted(recs, key=clave)
 
 
 def _menciones(fila) -> int:
@@ -543,6 +561,13 @@ def recomendaciones_destino(
         col_tend = "Tendencia" if "Tendencia" in resumen_dipa.columns else None
         if col_tend:
             empeora = resumen_dipa[resumen_dipa[col_tend] == "Empeora"]
+            # Si el atributo ya es «punto débil» (regla 7), esa tarjeta incluye que empeora:
+            # no se repite aquí (evaluación del 11/12/2026: salía tres veces).
+            if not _vacio(tabla_ipa) and {"atributo", "desempeno"} <= set(tabla_ipa.columns):
+                _media = tabla_ipa["desempeno"].mean()
+                _debiles = set(tabla_ipa.loc[tabla_ipa["desempeno"] < _media - 0.5,
+                                             "atributo"])
+                empeora = empeora[~empeora["Atributo"].isin(_debiles)]
             for _, r in empeora.iterrows():
                 var = r.get("Variación", 0)
                 recs.append(Recomendacion(
@@ -875,8 +900,10 @@ def recomendaciones_bodega(
     # --- 6. Accesibilidad ---
     if fila_accesibilidad is not None and bool(fila_accesibilidad.get("web_ok")):
         if not fila_accesibilidad.get("zoom_permitido"):
+            # Prioridad media: es un arreglo rápido de la web, no lo más importante para la
+            # bodega (evaluación del 11/12/2026: salía en rojo junto a la reserva).
             recs.append(Recomendacion(
-                prioridad="alta", inteligencia="Tecnológica",
+                prioridad="media", inteligencia="Tecnológica",
                 titulo="Desbloquear el zoom de la web (barrera de accesibilidad)",
                 diagnostico=("La web **impide ampliar la página** (`user-scalable=no`), lo que "
                              "excluye a personas con baja visión."),

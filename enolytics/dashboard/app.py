@@ -523,6 +523,9 @@ KAMENSKY = {
     "Marginal":  ("M", estilo.ESTADO["mejorable"], "recursos semejantes, dirigidos a otro cliente"),
     "Potencial": ("P", estilo.ESTADO["ok"],       "hoy distinto en cliente y recursos: conviene vigilarlo"),
 }
+# Etiqueta en español para la interfaz (la clave interna sigue siendo la del método).
+TIPO_ES = {"Core": "Núcleo", "Sustituto": "Sustituto", "Marginal": "Marginal",
+           "Potencial": "Potencial"}
 
 
 def figura_terreno_competitivo(sub: pd.DataFrame):
@@ -542,15 +545,16 @@ def figura_terreno_competitivo(sub: pd.DataFrame):
     umc = float(sub["umbral_mc"].iloc[0])
     urs = float(sub["umbral_rs"].iloc[0])
     sub = sub.assign(icono=sub["tipo"].map(lambda t: KAMENSKY[t][0]),
-                     explica=sub["tipo"].map(lambda t: KAMENSKY[t][2]))
-    fig = px.scatter(sub, x="dist_mercado", y="dist_recursos", color="tipo",
+                     explica=sub["tipo"].map(lambda t: KAMENSKY[t][2]),
+                     tipo_es=sub["tipo"].map(lambda t: TIPO_ES.get(t, t)))
+    fig = px.scatter(sub, x="dist_mercado", y="dist_recursos", color="tipo_es",
                      text="icono", hover_name="competidor",
-                     custom_data=["tipo", "explica", "dist_mercado", "dist_recursos"],
-                     category_orders={"tipo": list(KAMENSKY)},
-                     color_discrete_map={t: KAMENSKY[t][1] for t in KAMENSKY},
+                     custom_data=["tipo_es", "explica", "dist_mercado", "dist_recursos"],
+                     category_orders={"tipo_es": [TIPO_ES[t] for t in KAMENSKY]},
+                     color_discrete_map={TIPO_ES[t]: KAMENSKY[t][1] for t in KAMENSKY},
                      labels={"dist_mercado": "◀ mismo cliente · distinto cliente ▶",
                              "dist_recursos": "◀ recursos parecidos · recursos distintos ▶",
-                             "tipo": "Tipo de competidor"})
+                             "tipo_es": "Tipo de competidor"})
     fig.update_traces(hovertemplate=(
         "<b>%{hovertext}</b><br>"
         "%{customdata[0]} · %{customdata[1]}<br>"
@@ -561,7 +565,7 @@ def figura_terreno_competitivo(sub: pd.DataFrame):
     presentes = set(sub["tipo"])
     for t in KAMENSKY:
         if t not in presentes:
-            fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name=f"{t} (0)",
+            fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name=f"{TIPO_ES[t]} (0)",
                                      marker=dict(size=14, color=KAMENSKY[t][1], opacity=0.35),
                                      hoverinfo="skip", showlegend=True))
     fig.add_vline(x=umc, line_dash="dash", line_color=estilo.INK_TENUE)
@@ -1358,16 +1362,9 @@ def cabecera_inteligencia(clave: str) -> None:
     if not info:
         return
     st.markdown(info.get("descripcion", info["objetivo"]))
-    with st.expander(f"Categoría SEGITTUR: **{info['segittur']}** · Indicadores previstos"):
-        for ind in info["indicadores"]:
-            st.markdown(f"- {ind}")
-    # «Sostenibilidad» encabezando la pestaña Económica se lee como una errata, porque en
-    # lenguaje corriente significa «ambiental». El dato es correcto —es lo que dice la Tabla 1
-    # de la memoria—, así que no se toca: se aclara al lado, y FUERA del desplegable, porque
-    # cerrado lo único que se ve es el título (observación 2 de Paula).
-    if "sostenibilidad" in info["segittur"].lower() and clave != "sostenibilidad":
-        st.caption("En SEGITTUR, la sostenibilidad incluye el pilar **económico y social**, "
-                   "no solo el ambiental.")
+    # La categoría SEGITTUR y los indicadores previstos están en Metodología (evaluación
+    # del 11/12/2026): en cada pestaña eran ruido para el gestor y enseñaban lo que aún
+    # no se mide.
 
 
 def resumen_dipa(ev: pd.DataFrame, anios: int = 3) -> pd.DataFrame:
@@ -1565,7 +1562,7 @@ _CABECERAS = {
     VISTA_INTELIGENCIAS: ("Análisis del destino", ""),
     VISTA_BODEGA: ("Análisis por bodega", "Ficha, competidores y recomendaciones de cada bodega"),
     VISTA_SIMULADOR: ("Simulador de escenarios",
-                      "Proyección del efecto de cuatro variables sobre el destino"),
+                      "Efecto combinado de tres palancas sobre visitantes e ingresos"),
     VISTA_GUIA: ("Metodología",
                  "Interpretación de los indicadores y origen de los datos"),
 }
@@ -1859,15 +1856,16 @@ if rol == VISTA_GUIA:
                 st.bar_chart(_serie, height=180, color=estilo.OLOROSO)
 
     st.markdown(estilo.banda("2 · Las vistas de la plataforma"), unsafe_allow_html=True)
-    for _t, _d in [(VISTA_RESUMEN, "Indicadores clave del destino, estado de cada área de "
-                    "análisis y las tres actuaciones más urgentes."),
+    for _t, _d in [(VISTA_RESUMEN, "Indicadores clave del destino, qué ha cambiado en el "
+                    "último año y las tres actuaciones más urgentes."),
                    (VISTA_INTELIGENCIAS, "El análisis completo, una pestaña por área, "
                     "con el detalle metodológico en desplegables."),
                    (VISTA_BODEGA, "La ficha de una bodega: reputación, competidores, análisis, "
                     "recomendaciones y su informe descargable."),
-                   (VISTA_SIMULADOR, "Proyección del efecto de cuatro variables —monetización, "
-                    "captación de cruceristas, respuesta a reseñas y calidad percibida— sobre el "
-                    "destino. **Proyecta un escenario; no constituye una previsión.**"),
+                   (VISTA_SIMULADOR, "Efecto combinado de tres palancas —ingreso por visitante, "
+                    "variación de los visitantes y captación de cruceristas— sobre los "
+                    "visitantes y los ingresos del destino. **Proyecta un escenario; no "
+                    "constituye una previsión.**"),
                    (VISTA_GUIA, "Este documento: contenido de cada apartado y origen de cada dato.")]:
         st.markdown(f"**{_t}** — {_d}")
 
@@ -1883,6 +1881,13 @@ if rol == VISTA_GUIA:
             st.markdown(f"**{AREAS.get(_corto, _corto)}** · _{_info['titulo']}_ &nbsp; "
                         f"`{_info['segittur']}`")
             st.caption(_info["objetivo"])
+            st.caption("Indicadores previstos (SEGITTUR): " + " · ".join(_info["indicadores"]))
+            # «Sostenibilidad» como categoría de Economía o Negocio se lee como errata: en
+            # SEGITTUR incluye el pilar económico y social (observación 2 de Paula).
+            if ("sostenibilidad" in _info["segittur"].lower()
+                    and _corto != "Sostenibilidad"):
+                st.caption("En SEGITTUR, la sostenibilidad incluye el pilar **económico y "
+                           "social**, no solo el ambiental.")
 
     st.markdown(estilo.banda("4 · Los modelos analíticos"), unsafe_allow_html=True)
     for _term, _sig, _expl in GLOSARIO_MODELOS:
@@ -1909,7 +1914,7 @@ if rol == VISTA_GUIA:
     st.stop()
 
 # --------------------------------------------------------------------------- #
-# VISTA — SIMULADOR DE ESCENARIOS: proyecta el efecto de cuatro variables sobre el destino
+# VISTA — SIMULADOR DE ESCENARIOS: efecto combinado de tres palancas sobre el destino
 # --------------------------------------------------------------------------- #
 def _mil(n: float, dec: int = 0) -> str:
     """Formatea un número al estilo español (miles con punto, decimales con coma)."""
@@ -1918,180 +1923,98 @@ def _mil(n: float, dec: int = 0) -> str:
 
 
 if rol == VISTA_SIMULADOR:
+    # Simulador combinado (11/12/2026, tras la evaluación como gestor). Sustituye a las
+    # cuatro pestañas anteriores (monetización, cruceros, respuesta a críticas y calidad
+    # percibida): tres eran una multiplicación o una regla de tres y la cuarta no decía qué
+    # consecuencia tenía. Aquí las palancas se combinan y el resultado se descompone.
     st.warning(
-        "**Proyección de escenarios, no previsión.** Sirve para ordenar prioridades y "
-        "dimensionar una decisión. Los supuestos de cada palanca se explican debajo de su "
-        "resultado.")
+        "**Proyección de escenarios, no previsión.** Combina tres palancas sobre los datos de "
+        "hoy para dimensionar una decisión. Los supuestos están debajo del resultado.")
 
-    # Cada palanca dice en qué consiste SU cuenta. Tres proyectan con un supuesto lineal;
-    # la de respuesta a críticos no proyecta nada: es aritmética exacta sobre lo que ya hay.
-    AVISO_PALANCA = {
-        "mon": "Regla lineal: si el ingreso por visitante sube a X y todo lo demás sigue igual, "
-               "los ingresos serían Y.",
-        "cru": "Regla lineal: si se captara el X % de los cruceristas, serían Y visitantes más.",
-        "cri": "Cálculo exacto sobre las críticas existentes: si se contestaran X, la tasa "
-               "de respuesta pasaría a Y %.",
-        "cal": "Recolocación en el mapa: si el sentimiento hacia un aspecto pasara a X, el "
-               "atributo se situaría aquí, con los umbrales del escenario actual.",
-    }
-
-    tab_mon, tab_cru, tab_cri, tab_cal = st.tabs(
-        ["Monetización", "Cruceros", "Respuesta a críticas", "Calidad percibida"])
-
-    # ---- Palanca 1: monetización (ingreso por visitante) ----
-    with tab_mon:
-        st.markdown(estilo.banda("Incremento del ingreso por visitante"),
-                    unsafe_allow_html=True)
-        st.caption(AVISO_PALANCA["mon"])
-        if acevin_ingresos.empty or acevin.empty:
-            st.info("No hay datos de ingresos/visitantes (ACEVIN) para simular.")
-        else:
-            _iy = int(acevin_ingresos["anio"].max())
-            _im = acevin_ingresos[(acevin_ingresos["ruta"] == "Marco de Jerez") &
-                                  (acevin_ingresos["anio"] == _iy)]["ingresos_eur"]
-            _vm = acevin[(acevin["ruta"] == "Marco de Jerez") &
-                         (acevin["anio"] == _iy)]["visitantes"]
-            if _im.empty or _vm.empty or _vm.iloc[0] == 0:
-                st.info("Faltan ingresos o visitantes del Marco para el mismo año.")
-            else:
-                ing0 = float(_im.iloc[0]); vis0 = int(_vm.iloc[0])
-                epv0 = ing0 / vis0
-                st.caption(f"Punto de partida ({_iy}, ACEVIN): **{_mil(vis0)} visitantes** dejan "
-                           f"**{_mil(ing0/1e6,1)} M€**, es decir **{_mil(epv0,1)} € por visitante**.")
-                objetivo = st.slider("Ingreso por visitante objetivo (€)",
-                                     min_value=float(round(epv0, 1)),
-                                     max_value=float(round(epv0, 1)) + 25.0,
-                                     value=float(round(epv0, 1)) + 10.0, step=0.5)
-                ing1 = objetivo * vis0
-                extra = ing1 - ing0
-                c1, c2, c3 = st.columns(3)
-                c1.metric("Ingresos proyectados", f"{_mil(ing1/1e6,1)} M€",
-                          f"{_mil(extra/1e6,1)} M€", help="Con los mismos visitantes de hoy.")
-                # El rótulo nombra el NÚMERO GRANDE (el objetivo que acaba de elegir el
-                # usuario), no la flechita, que ya responde sola a «¿cuánto he subido?»
-                # (observación 7 de Paula).
-                c2.metric("Ingreso por visitante objetivo", f"{_mil(objetivo,1)} €",
-                          f"{_mil(objetivo-epv0,1)} €")
-                c3.metric("Variación", f"{_mil((ing1/ing0-1)*100,1)} %")
-                st.caption("Ingresos = ingreso por visitante objetivo × visitantes actuales. "
-                           "Supone que el número de visitantes no cambia.")
-
-    # ---- Palanca 2: captación de cruceristas ----
-    with tab_cru:
-        st.markdown(estilo.banda("Captación de cruceristas de la Bahía de Cádiz"),
-                    unsafe_allow_html=True)
-        st.caption(AVISO_PALANCA["cru"])
-        if cruceros.empty:
-            st.info("No hay datos de cruceros (Dataestur) para simular.")
-        else:
-            cru = cruceros.copy()
-            cru["AÑO"] = cru["AÑO"].astype(int)
-            _pa = cru.groupby("AÑO")["MES"].nunique()
+    _ok = not (acevin_ingresos.empty or acevin.empty)
+    if _ok:
+        _iy = int(acevin_ingresos["anio"].max())
+        _im = acevin_ingresos[(acevin_ingresos["ruta"] == "Marco de Jerez") &
+                              (acevin_ingresos["anio"] == _iy)]["ingresos_eur"]
+        _vm = acevin[(acevin["ruta"] == "Marco de Jerez") &
+                     (acevin["anio"] == _iy)]["visitantes"]
+        _ok = not (_im.empty or _vm.empty or _vm.iloc[0] == 0)
+    if not _ok:
+        st.info("Faltan ingresos o visitantes del Marco (ACEVIN) del mismo año para simular.")
+    else:
+        ing0 = float(_im.iloc[0])
+        vis0 = int(_vm.iloc[0])
+        epv0 = ing0 / vis0
+        pax, cy = 0, None
+        if not cruceros.empty:
+            _cru = cruceros.assign(AÑO=cruceros["AÑO"].astype(int))
+            _pa = _cru.groupby("AÑO")["MES"].nunique()
             _comp = _pa[_pa >= 12].index
-            cy = int(_comp.max()) if len(_comp) else int(cru["AÑO"].max())
-            pax = int(cru[cru["AÑO"] == cy]["PASAJEROS_CRUCERO"].sum())
-            # ingreso por visitante para traducir a euros (si existe)
-            epv = None
-            if not acevin_ingresos.empty and not acevin.empty:
-                _iy = int(acevin_ingresos["anio"].max())
-                _im = acevin_ingresos[(acevin_ingresos["ruta"] == "Marco de Jerez") &
-                                      (acevin_ingresos["anio"] == _iy)]["ingresos_eur"]
-                _vm = acevin[(acevin["ruta"] == "Marco de Jerez") &
-                             (acevin["anio"] == _iy)]["visitantes"]
-                if not _im.empty and not _vm.empty and _vm.iloc[0]:
-                    epv = float(_im.iloc[0]) / int(_vm.iloc[0])
-                    vis0 = int(_vm.iloc[0])
-            st.caption(f"Punto de partida ({cy}, Dataestur): **{_mil(pax)} cruceristas** pasaron "
-                       f"por el puerto de la Bahía de Cádiz.")
-            pct = st.slider("Porcentaje de cruceristas que visita una bodega del Marco (%)",
-                            min_value=0.0, max_value=10.0, value=5.0, step=0.5)
-            nuevos = int(round(pax * pct / 100))
-            c1, c2, c3 = st.columns(3)
-            c1.metric("Nuevos visitantes/año", f"+{_mil(nuevos)}")
-            if epv is not None:
-                c2.metric("Ingresos asociados", f"+{_mil(nuevos*epv/1e6,2)} M€",
-                          help="Nuevos visitantes × ingreso medio por visitante actual.")
-                c3.metric("Sobre los visitantes de hoy", f"+{_mil(nuevos/vis0*100,1)} %")
-            st.caption("Nuevos visitantes = cruceristas × % de captación. Es un techo: supone "
-                       "que cada crucerista captado se comporta como un visitante medio.")
+            cy = int(_comp.max()) if len(_comp) else int(_cru["AÑO"].max())
+            pax = int(_cru[_cru["AÑO"] == cy]["PASAJEROS_CRUCERO"].sum())
 
-    # ---- Palanca 3: respuesta a críticos (KPI de gestión, NO predicción de estrellas) ----
-    with tab_cri:
-        st.markdown(estilo.banda("Respuesta a las reseñas críticas sin contestar"),
-                    unsafe_allow_html=True)
-        st.caption(AVISO_PALANCA["cri"])
-        if resenas.empty or "respuesta_propietario" not in resenas.columns:
-            st.info("No hay reseñas con dato de respuesta del propietario.")
-        else:
-            cri = resenas[resenas["puntuacion"] <= 2]
-            _r = cri["respuesta_propietario"].astype(str).str.strip()
-            con = int(((cri["respuesta_propietario"].notna()) & (_r != "") & (_r != "nan")).sum())
-            tot = len(cri); sin = tot - con
-            tasa0 = con / tot * 100 if tot else 0.0
-            st.caption(f"Punto de partida (reseñas de Google): **{_mil(tot)} reseñas críticas "
-                       f"(≤2★)** en el Marco. Contestadas: **{_mil(con)}** "
-                       f"(**{_mil(tasa0,1)} %**). Sin respuesta: **{_mil(sin)}**.")
-            resp = st.slider("Reseñas críticas sin respuesta que se pasarían a contestar",
-                             min_value=0, max_value=int(sin), value=int(sin), step=10)
-            tasa1 = (con + resp) / tot * 100 if tot else 0.0
-            c1, c2 = st.columns(2)
-            c1.metric("Nueva tasa de respuesta a críticos", f"{_mil(tasa1,1)} %",
-                      f"{_mil(tasa1-tasa0,1)} pp")
-            c2.metric("Reseñas críticas contestadas", f"{_mil(con+resp)} de {_mil(tot)}")
-            st.caption("Objetivo de gestión, no previsión de la nota: cuantifica el esfuerzo "
-                       "para alcanzar una tasa de respuesta comparable a la del sector.")
+        st.caption(f"Punto de partida ({_iy}, ACEVIN): **{_mil(vis0)} visitantes** y "
+                   f"**{_mil(ing0 / 1e6, 1)} M€** de ingresos, **{_mil(epv0, 1)} € por "
+                   f"visitante**." + (f" Cruceristas en la Bahía de Cádiz ({cy}, Dataestur): "
+                                      f"**{_mil(pax)}**." if pax else ""))
 
-    # ---- Palanca 4: calidad percibida (mover un atributo en el mapa IPA) ----
-    with tab_cal:
-        st.markdown(estilo.banda("Mejora de la calidad percibida de un atributo"),
-                    unsafe_allow_html=True)
-        st.caption(AVISO_PALANCA["cal"])
-        base = ipa_desde_prca("Marco de Jerez")
-        if base.empty:
-            st.info("No hay tabla IPA por impacto (PRCA) para el Marco.")
-        else:
-            ui = float(base["importancia"].mean())
-            ud = float(base["desempeno"].mean())
-            attr = st.selectbox("Atributo a mejorar", sorted(base["atributo"]))
-            fila = base[base["atributo"] == attr].iloc[0]
-            des0 = float(fila["desempeno"])
-            subida = st.slider("Mejora en la percepción del atributo (puntos sobre 5)",
-                               min_value=0.0, max_value=min(1.0, round(5.0 - des0, 2)),
-                               value=min(0.5, round(5.0 - des0, 2)), step=0.1)
-            des1 = min(5.0, des0 + subida)
-            registros = [{"atributo": r["atributo"],
-                          "importancia": float(r["importancia"]),
-                          "desempeno": des1 if r["atributo"] == attr else float(r["desempeno"])}
-                         for _, r in base.iterrows()]
-            recalc = modelo_ipa.calcular_ipa(registros, umbral_imp=ui, umbral_des=ud)
-            nuevo = next(p for p in recalc if p.atributo == attr)
-            cuad0 = str(fila["cuadrante"]); cuad1 = nuevo.etiqueta
-            c1, c2, c3 = st.columns(3)
-            c1.metric("Percepción actual", f"{_mil(des0,2)} / 5")
-            c2.metric("Percepción objetivo", f"{_mil(des1,2)} / 5", f"+{_mil(subida,1)}")
-            c3.metric("Umbral del mapa", f"{_mil(ud,2)} / 5",
-                      help="Percepción media de los atributos: la línea que separa "
-                           "«bien» de «a mejorar» en el eje vertical del IPA.")
-            if cuad1 != cuad0:
-                st.success(f"**«{attr}» cambiaría de cuadrante:** de _{cuad0}_ → **{cuad1}**. "
-                           "Cruzaría la línea de desempeño del mapa.")
-            elif des1 >= ud > des0:
-                st.success(f"**«{attr}» cruzaría el umbral de desempeño** ({_mil(ud,2)}).")
-            else:
-                falta = ud - des1
-                if falta > 0:
-                    st.info(f"**«{attr}» seguiría en _{cuad1}_.** Le faltarían **{_mil(falta,2)} "
-                            f"puntos** más para cruzar el umbral del mapa.")
-                else:
-                    st.info(f"**«{attr}» se mantiene en _{cuad1}_** (ya estaba por encima del umbral).")
-            st.caption("El atributo se recoloca en el mapa IPA con la nueva percepción; los "
-                       "umbrales se mantienen. Indica el objetivo, no cómo alcanzarlo.")
+        st.markdown(estilo.banda("Palancas"), unsafe_allow_html=True)
+        p1, p2, p3 = st.columns(3)
+        d_epv = p1.slider("Subida del ingreso por visitante (€)", 0.0, 25.0, 5.0, 0.5, format="%.1f €",
+                          help="Precio de la visita, venta en tienda, experiencias premium.")
+        g_vis = p2.slider("Variación de los visitantes actuales (%)", -15, 20, 0, 1, format="%d %%",
+                          help="Si la subida de precio hace perder visitas, póngase aquí en "
+                               "negativo.")
+        c_cru = (p3.slider("Cruceristas captados (%)", 0.0, 10.0, 2.0, 0.5, format="%.1f %%",
+                           help="Porcentaje de los cruceristas del año que visitaría una "
+                                "bodega del Marco.") if pax else 0.0)
+
+        nuevos = pax * c_cru / 100
+        vis1 = vis0 * (1 + g_vis / 100) + nuevos
+        epv1 = epv0 + d_epv
+        ing1 = epv1 * vis1
+        ef_vis = epv0 * vis0 * g_vis / 100
+        ef_cru = epv0 * nuevos
+        ef_pre = d_epv * vis1
+
+        st.markdown(estilo.banda("Resultado frente a hoy"), unsafe_allow_html=True)
+        r1, r2, r3 = st.columns(3)
+        r1.metric("Ingresos", f"{_mil(ing1 / 1e6, 1)} M€",
+                  f"{'+' if ing1 >= ing0 else ''}{_mil((ing1 - ing0) / 1e6, 2)} M€ "
+                  f"({'+' if ing1 >= ing0 else ''}{_mil((ing1 / ing0 - 1) * 100, 1)} %)")
+        r2.metric("Visitantes", _mil(vis1),
+                  f"{'+' if vis1 >= vis0 else ''}{_mil(vis1 - vis0)}")
+        r3.metric("Ingreso por visitante", f"{_mil(epv1, 1)} €",
+                  f"+{_mil(d_epv, 1)} €" if d_epv else None)
+
+        # De dónde sale la diferencia: cada palanca por separado.
+        fig_w = go.Figure(go.Waterfall(
+            orientation="v",
+            x=["Hoy", "Visitantes actuales", "Cruceristas", "Ingreso por visitante",
+               "Escenario"],
+            measure=["absolute", "relative", "relative", "relative", "total"],
+            y=[ing0 / 1e6, ef_vis / 1e6, ef_cru / 1e6, ef_pre / 1e6, 0],
+            text=[f"{_mil(v, 2)} M€" for v in
+                  (ing0 / 1e6, ef_vis / 1e6, ef_cru / 1e6, ef_pre / 1e6, ing1 / 1e6)],
+            textposition="outside",
+            connector=dict(line=dict(color=estilo.INK_TENUE, width=1)),
+            increasing=dict(marker=dict(color=estilo.VERDE_OK)),
+            decreasing=dict(marker=dict(color=estilo.ROJO_MAL)),
+            totals=dict(marker=dict(color=estilo.OLOROSO)),
+        ))
+        fig_w.update_yaxes(title_text="M€", rangemode="tozero")
+        st.markdown("**De dónde sale la diferencia de ingresos**")
+        _plotly(estilo.figura(fig_w, alto=340, leyenda=False), use_container_width=True)
+
+        st.caption(
+            "Ingresos = ingreso por visitante × visitantes. Supuestos: cada crucerista captado "
+            "gasta como un visitante medio; la subida del ingreso por visitante se aplica a "
+            "todos, también a los nuevos; las palancas no se influyen entre sí salvo lo que "
+            "se indique con la variación de visitantes. Es una cuenta lineal: no estima el "
+            "coste de cada palanca ni cuánto tarda en notarse.")
 
     st.divider()
-    # Nada de citar documentos internos ni quién propuso qué: quien usa la plataforma no los
-    # ha visto nunca (observación 9 de Paula). Lo que sí se queda es de dónde salen los
-    # modelos, que es justo lo que uno se pregunta al ver un simulador.
-    st.caption("Fuentes: ACEVIN, Dataestur, reseñas de Google y mapa IPA por impacto (PRCA).")
+    st.caption("Fuentes: ACEVIN y Dataestur.")
     pie_institucional()
     st.stop()
 
@@ -2223,11 +2146,10 @@ if rol == VISTA_RESUMEN:
 
     st.divider()
 
-    # --- Semáforo: estado de las 7 inteligencias (lo calcula el motor) ---
-    with st.container(border=True):
-        pintar_semaforo(semaforo_inteligencias(recs_destino))
-
-    st.divider()
+    # El semáforo por área se quitó el 11/12/2026: contaba recomendaciones del motor, no
+    # medía el estado de cada área (Competencia y Negocio salían bien por no tener reglas).
+    # Las funciones `semaforo_inteligencias` y `pintar_semaforo` se conservan por si vuelve
+    # con un indicador propio por área.
 
     # --- Qué hacer primero: solo las 3 más urgentes ---
     with st.container(border=True):
@@ -2720,8 +2642,17 @@ if rol == VISTA_INTELIGENCIAS:
 
         # --- Perfil del enoturista (benchmark NACIONAL de ACEVIN) ---
         if not acevin_demanda.empty:
-            with st.expander("Perfil del enoturista — *benchmark nacional* (ACEVIN)",
-                             expanded=True):
+            # Una línea de contexto y el resto plegado (evaluación del 11/12/2026): son
+            # 16 indicadores NACIONALES, no del Marco.
+            _ind = acevin_demanda.set_index("indicador")["valor"]
+            _p = lambda k, f: (f(_ind[k]) if k in _ind.index else "—")  # noqa: E731
+            st.markdown(
+                "**Referencia nacional** (ACEVIN, no desglosado por ruta): el enoturista "
+                f"español gasta **{_p('Gasto medio diario', lambda v: _num_es(v))} € al día**, "
+                f"se queda **{_p('Estancia media', lambda v: _num_es(v, 2))} días**, visita "
+                f"**{_p('Bodegas visitadas de media', lambda v: _num_es(v, 2))} bodegas** y el "
+                f"**{_p('Han reservado online', lambda v: f'{v:.0f}')} %** reserva por internet.")
+            with st.expander("Ver el perfil nacional completo (ACEVIN)"):
                 fuente("oficial", "ACEVIN — Análisis de la demanda turística (628 encuestas, "
                                   "95% de confianza, ±3,9%).")
                 # La muestra y el nivel de confianza ya van en la línea de la fuente, que
@@ -2841,71 +2772,106 @@ if rol == VISTA_INTELIGENCIAS:
                 fuente("estimado", "Muestra insuficiente para el método por impacto; se usa el clásico: importancia = menciones, desempeño = nota media de esas reseñas.")
                 cols = {"atributo": "Atributo", "importancia": "Importancia",
                         "desempeno": "Desempeño", "cuadrante": "Cuadrante IPA"}
+            # Conclusión en una frase antes del gráfico (evaluación del 11/12/2026).
+            _foco = tabla_ipa[tabla_ipa["cuadrante"].str.contains("Concéntrese", na=False)]
+            if not _foco.empty:
+                st.markdown("**Dónde actuar primero:** " + ", ".join(
+                    f"«{a}» ({_num_es(d, 2)})" for a, d in
+                    zip(_foco["atributo"], _foco["desempeno"])) +
+                    ". Pesan mucho en la nota y hoy se valoran por debajo de la media.")
             _plotly(figura_ipa(tabla_ipa, metodo="prca" if ipa_es_prca else "frecuencia"),
                             use_container_width=True)
-            st.dataframe(tabla_ipa.rename(columns=cols)[list(cols.values())],
-                         use_container_width=True, hide_index=True)
+            with st.expander("Ver la tabla"):
+                st.dataframe(tabla_ipa.rename(columns=cols)[list(cols.values())],
+                             use_container_width=True, hide_index=True)
 
             # Perfil higiene ↔ deleite (sólo con PRCA: necesita los coeficientes de la regresión)
             if ipa_es_prca and "perfil" in tabla_ipa.columns and tabla_ipa["perfil"].notna().any():
-                st.markdown("##### Perfil de los atributos: higiénicos y deleitadores")
-                st.caption("Izquierda, atributos higiénicos: si fallan restan, pero su excelencia apenas suma. Derecha, deleitadores: generan satisfacción y diferencian. Tamaño del punto = importancia.")
-                _plotly(figura_perfil(tabla_ipa), use_container_width=True)
-                fuente("estimado", f"Posición relativa dentro del Marco. Con el {(resenas['puntuacion'] == 5).mean() * 100:.0f} % de reseñas de 5★, casi todos los atributos salen higiénicos; lo fiable es el orden entre ellos, estable con dos métodos de regresión.")
+                _pp = tabla_ipa.dropna(subset=["perfil_pos"]).sort_values("perfil_pos")
+                if not _pp.empty:
+                    st.markdown(f"**Qué diferencia y qué solo resta.** «{_pp['atributo'].iloc[-1]}» "
+                                f"es el que más satisfacción genera cuando funciona bien; "
+                                f"«{_pp['atributo'].iloc[0]}» casi solo resta cuando falla.")
+                with st.expander("Ver el perfil de los atributos: higiénicos y deleitadores"):
+                    st.caption("Izquierda, atributos higiénicos: si fallan restan, pero su excelencia apenas suma. Derecha, deleitadores: generan satisfacción y diferencian. Tamaño del punto = importancia.")
+                    _plotly(figura_perfil(tabla_ipa), use_container_width=True)
+                    fuente("estimado", f"Posición relativa dentro del Marco. Con el {(resenas['puntuacion'] == 5).mean() * 100:.0f} % de reseñas de 5★, casi todos los atributos salen higiénicos; lo fiable es el orden entre ellos, estable con dos métodos de regresión.")
         if not evolucion.empty:
             st.subheader("Evolución temporal de la satisfacción _(DIPA)_")
-            st.caption("Sentimiento medio hacia cada atributo, por año (modelo BERT).")
-            fig_dipa = px.line(
-                evolucion, x="periodo", y="desempeno", color="atributo", markers=True,
-                labels={"periodo": "Año", "desempeno": "Sentimiento (1-5)", "atributo": "Atributo"},
-            )
-            fig_dipa.update_layout(height=460, legend_title_text="Atributo")
-            _plotly(fig_dipa, use_container_width=True)
             tabla_dipa = resumen_dipa(evolucion)
             if not tabla_dipa.empty:
-                st.caption("Cambio del primer al último periodo con datos:")
-                st.dataframe(tabla_dipa, use_container_width=True, hide_index=True)
+                _ini, _fin = tabla_dipa.columns[1], tabla_dipa.columns[2]
+                _baja = tabla_dipa[tabla_dipa["Tendencia"].str.contains("Empeora", na=False)]
+                _sube = tabla_dipa[tabla_dipa["Tendencia"].str.contains("Mejora", na=False)]
+                _fmt = lambda t: ", ".join(  # noqa: E731
+                    f"«{a}» ({_num_es(v, 2, signo=True)})"
+                    for a, v in zip(t["Atributo"], t["Variación"]))
+                _fr = [f"De {_ini} a {_fin}"]
+                _fr.append(f"empeoran {_fmt(_baja)}" if not _baja.empty else
+                           "ningún atributo empeora")
+                if not _sube.empty:
+                    _fr.append(f"mejoran {_fmt(_sube)}")
+                st.markdown("**" + _fr[0] + "**, " + "; ".join(_fr[1:]) +
+                            ". El resto se mantiene.")
+            with st.expander("Ver la evolución año a año"):
+                st.caption("Sentimiento medio hacia cada atributo, por año (modelo BERT).")
+                fig_dipa = px.line(
+                    evolucion, x="periodo", y="desempeno", color="atributo", markers=True,
+                    labels={"periodo": "Año", "desempeno": "Sentimiento (1-5)",
+                            "atributo": "Atributo"},
+                )
+                fig_dipa.update_layout(height=460, legend_title_text="Atributo")
+                _plotly(fig_dipa, use_container_width=True)
+                if not tabla_dipa.empty:
+                    st.dataframe(tabla_dipa, use_container_width=True, hide_index=True)
 
         # ----- Co-ocurrencias de atributos (método co-word de la bibliometría) -----
         st.divider()
-        st.subheader("Atributos mencionados conjuntamente _(co-ocurrencias · método co-word)_")
-        st.caption("Atributos que se mencionan juntos en una misma reseña. Tamaño del nodo = menciones; grosor de la línea = fuerza del vínculo.")
+        st.subheader("Atributos mencionados conjuntamente _(co-ocurrencias)_")
         segs = cargar_coocurrencia()
-        if segs:
-            cc1, cc2 = st.columns(2)
-            seg = cc1.radio("Reseñas", ["Todas", "Positivas (≥4★)", "Negativas (≤2★)"],
-                            horizontal=True, key="cooc_seg")
-            med = cc2.radio("Fuerza del vínculo",
-                            ["Co-ocurrencias (bruto)", "Asociación (normalizado)"],
-                            horizontal=True, key="cooc_med")
-            clave = {"Todas": "todas", "Positivas (≥4★)": "positivas",
-                     "Negativas (≤2★)": "negativas"}[seg]
-            valor = "coocurrencias" if med.startswith("Co-") else "equivalencia"
-            bloque = segs.get(clave, {})
-            pares = bloque.get("pares", pd.DataFrame())
-            atributos = list(nlp.ATRIBUTOS.keys())
-            if not pares.empty:
-                _plotly(
-                    figura_red_coocurrencia(pares, bloque.get("marginales", {}), atributos, valor),
-                    use_container_width=True)
-                if valor == "equivalencia":
-                    st.caption("Asociación normalizada (índice de equivalencia de Callon): descuenta que los atributos frecuentes aparezcan con todo.")
+        _neg = segs.get("negativas", {}).get("pares", pd.DataFrame()) if segs else pd.DataFrame()
+        if not _neg.empty:
+            _t = _neg.sort_values("coocurrencias", ascending=False).iloc[0]
+            st.markdown(f"**En las críticas**, lo que más se menciona junto es «{_t['atributo_a']}» "
+                        f"y «{_t['atributo_b']}» ({int(_t['coocurrencias'])} reseñas): suelen "
+                        "fallar a la vez.")
+        with st.expander("Ver la red de atributos mencionados juntos"):
+            st.caption("Atributos que se mencionan juntos en una misma reseña. Tamaño del nodo = menciones; grosor de la línea = fuerza del vínculo.")
+            if segs:
+                cc1, cc2 = st.columns(2)
+                seg = cc1.radio("Reseñas", ["Todas", "Positivas (≥4★)", "Negativas (≤2★)"],
+                                horizontal=True, key="cooc_seg")
+                med = cc2.radio("Fuerza del vínculo",
+                                ["Co-ocurrencias (bruto)", "Asociación (normalizado)"],
+                                horizontal=True, key="cooc_med")
+                clave = {"Todas": "todas", "Positivas (≥4★)": "positivas",
+                         "Negativas (≤2★)": "negativas"}[seg]
+                valor = "coocurrencias" if med.startswith("Co-") else "equivalencia"
+                bloque = segs.get(clave, {})
+                pares = bloque.get("pares", pd.DataFrame())
+                atributos = list(nlp.ATRIBUTOS.keys())
+                if not pares.empty:
+                    _plotly(
+                        figura_red_coocurrencia(pares, bloque.get("marginales", {}), atributos, valor),
+                        use_container_width=True)
+                    if valor == "equivalencia":
+                        st.caption("Asociación normalizada (índice de equivalencia de Callon): descuenta que los atributos frecuentes aparezcan con todo.")
+                    else:
+                        st.caption("Recuento bruto: reseñas que mencionan los dos atributos.")
+                    if clave == "negativas":
+                        st.caption(f"Solo {bloque.get('n', 0)} reseñas negativas con atributo: tómese como indicio.")
+                    with st.expander("Ver la matriz y la tabla de pares"):
+                        m = cooc.matriz(pares, atributos, valor)
+                        fig_m = px.imshow(m, color_continuous_scale=estilo.SECUENCIAL, aspect="auto",
+                                          labels=dict(color="Vínculo"))
+                        _plotly(estilo.figura(fig_m, alto=400, leyenda=False),
+                                        use_container_width=True)
+                        st.dataframe(pares.rename(columns={
+                            "atributo_a": "Atributo A", "atributo_b": "Atributo B",
+                            "coocurrencias": "Co-ocurrencias", "equivalencia": "Asociación (Callon)"}),
+                            use_container_width=True, hide_index=True)
                 else:
-                    st.caption("Recuento bruto: reseñas que mencionan los dos atributos.")
-                if clave == "negativas":
-                    st.caption(f"Solo {bloque.get('n', 0)} reseñas negativas con atributo: tómese como indicio.")
-                with st.expander("Ver la matriz y la tabla de pares"):
-                    m = cooc.matriz(pares, atributos, valor)
-                    fig_m = px.imshow(m, color_continuous_scale=estilo.SECUENCIAL, aspect="auto",
-                                      labels=dict(color="Vínculo"))
-                    _plotly(estilo.figura(fig_m, alto=400, leyenda=False),
-                                    use_container_width=True)
-                    st.dataframe(pares.rename(columns={
-                        "atributo_a": "Atributo A", "atributo_b": "Atributo B",
-                        "coocurrencias": "Co-ocurrencias", "equivalencia": "Asociación (Callon)"}),
-                        use_container_width=True, hide_index=True)
-            else:
-                st.caption("No hay suficientes reseñas en este segmento para el grafo.")
+                    st.caption("No hay suficientes reseñas en este segmento para el grafo.")
         recomendaciones_inteligencia(recs_destino, "Clientes")
 
     # ----- 5. Inteligencia de Negocios -----
@@ -3299,16 +3265,25 @@ else:
                 with st.container(border=True):
                     c1, c2 = st.columns([3, 1])
                     c1.markdown(f"**{int(r['rango'])}. {r['competidor']}**  \n"
-                                f"<span style='color:{color};font-weight:600'>● {r['tipo']}</span> "
+                                f"<span style='color:{color};font-weight:600'>● "
+                                f"{TIPO_ES.get(r['tipo'], r['tipo'])}</span> "
                                 f"· {expl}", unsafe_allow_html=True)
                     c2.markdown(f"<div style='text-align:right'>{r['rating_comp']}★<br>"
                                 f"<span style='color:{estilo.INK_TENUE};font-size:.8rem'>"
                                 f"{r['localidad_comp']}</span></div>", unsafe_allow_html=True)
-            st.markdown("##### Mapa del terreno competitivo _(Kamensky)_")
-            st.caption("Distancia de mercado (X) y de recursos (Y), de 0 a 1. Cuanto más cerca "
-                       "del origen, más directo es el competidor. N núcleo · S sustituto · "
-                       "M marginal · P potencial.")
-            _plotly(figura_terreno_competitivo(sub), use_container_width=True)
+            # Comparación con SU grupo, no con la media del Marco (evaluación del 11/12/2026).
+            _rc = pd.to_numeric(sub["rating_comp"], errors="coerce").dropna()
+            _rb = fila_cen.get("rating") if fila_cen else None
+            if not _rc.empty and _rb is not None and pd.notna(_rb):
+                _dif = float(_rb) - float(_rc.mean())
+                st.markdown(f"**Nota en Google:** {_num_es(float(_rb), 1)}★ frente a "
+                            f"{_num_es(float(_rc.mean()), 1)}★ de media en su grupo "
+                            f"({_num_es(_dif, 1, signo=True)}).")
+            with st.expander("Ver el mapa del terreno competitivo"):
+                st.caption("Distancia de mercado (X) y de recursos (Y), de 0 a 1. Cuanto más "
+                           "cerca del origen, más directo es el competidor. N núcleo · "
+                           "S sustituto · M marginal · P potencial.")
+                _plotly(figura_terreno_competitivo(sub), use_container_width=True)
             fuente("estimado", "Recursos: servicios, certificación y madurez digital. Mercado: "
                    "sentimiento por atributo, nota, ubicación e idioma; aún sin el precio de la "
                    "visita.")
@@ -3372,6 +3347,23 @@ else:
                     panel_idiomas(res_bod, an_bod, nombre)
             st.divider()
 
+        # Una frase por atributo antes del desplegable (evaluación del 11/12/2026): al
+        # gestor le basta saber si va por delante, en línea o por detrás del Marco.
+        if not ipca_bod.empty:
+            _b = modelo_ipa.BANDA_INDIFERENCIA_SENT
+            _ord = ipca_bod.sort_values("brecha", ascending=False)
+            _grupos = {
+                "Por delante del Marco": _ord[_ord["brecha"] > _b],
+                "En línea con el Marco": _ord[_ord["brecha"].abs() <= _b],
+                "Por detrás del Marco": _ord[_ord["brecha"] < -_b],
+            }
+            st.markdown("**Cada aspecto frente al resto del Marco** (sentimiento, 1-5)")
+            for _et, _g in _grupos.items():
+                if _g.empty:
+                    continue
+                st.markdown(f"- **{_et}:** " + ", ".join(
+                    f"{a} ({_num_es(b, 2, signo=True)})"
+                    for a, b in zip(_g["atributo"], _g["brecha"])))
         if not an_bod.empty:
             with st.expander("Ver el análisis por atributos "
                              "(fortalezas, debilidades y su evolución en el tiempo)",
