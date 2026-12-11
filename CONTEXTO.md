@@ -4,7 +4,10 @@
 > poder continuar desde cualquier ordenador (este proyecto está en Dropbox y se
 > sincroniza). Si retomas con Claude en otro equipo, pásale este archivo primero.
 >
-> **Última actualización:** 2026-12-10, cierre en el portátil: **todo publicado y comprobado en
+> **Última actualización:** 2026-12-11, cierre en el iMac: **evaluación como gestor y plan de
+> mejora en cinco bloques** (bloques 1, 3 y 4 hechos; bloque 5 empezado: datos del INE y bandeja de
+> reseñas). **El iMac ya puede hacer push.** Leer el bloque «ESTADO AL CERRAR EL 11/12/2026». Antes,
+> 2026-12-10, cierre en el portátil: **todo publicado y comprobado en
 > la web** (índice base 100, corrección del motor de alertas, regla de persistencia y estilo
 > sobrio). Se sigue en el iMac: leer el bloque «ESTADO AL CERRAR EL 10/12/2026». Antes,
 > 2026-12-04, cierre en el portátil (**fase A publicada y comprobada
@@ -233,7 +236,57 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 
    Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
 
-## ═══ 👉 ESTADO AL CERRAR EL 10/12/2026 (portátil) — LEER PRIMERO ═══
+## ═══ 👉 ESTADO AL CERRAR EL 11/12/2026 (iMac) — LEER PRIMERO ═══
+
+**Todo el código está subido a GitHub** (último commit de código: `76550a4`). Comprobar al
+empezar: `git status` limpio y `git log --oneline -3`. Si esta nota no aparece en el último
+commit, puede que no se llegara a subir: hacer commit y push de `CONTEXTO.md`.
+
+**El iMac ya puede hacer push.** `gh` tiene activa la cuenta `Antonio-Ramos-UCA`; la otra cuenta,
+`antoniorramosenolytics`, solo lee. El código de doble factor de GitHub no está en Google
+Authenticator: se entró con la llave de seguridad del portátil. Sugerencia: añadir GitHub a
+Google Authenticator desde el portátil (Ajustes → Authenticator app → Edit → escanear el QR).
+
+**Evaluación como gestor (11/12).** Dos evaluaciones críticas, una como gestor de destino y otra
+como gestor de bodega, en `docs/evaluacion_gestor_destino.md` y `docs/evaluacion_gestor_bodega.md`.
+**Están fuera de git** (en `.gitignore`) porque critican bodegas con nombre. De ellas sale el plan
+de mejora en cinco bloques, arriba del todo en `docs/pendientes.md`.
+
+**Hecho y subido hoy:**
+- **Bloque 1, coherencia** (`8c36ceb`): misma cifra en todas las vistas, coma decimal (`_num_es`,
+  `_plotly`), nota de los «últimos 12 meses» y un máximo de 3 recomendaciones de prioridad alta.
+- **Bloque 3, recortar** (`8945342`): sin semáforo; SEGITTUR pasa a Metodología; conclusión en una
+  frase con el gráfico plegado; «por delante, en línea o por detrás del Marco» en la bodega;
+  Escenarios es ahora un simulador combinado (gasto, visitantes y cruceristas).
+- **Bloque 4, diagnósticos** (`76f3b22`): Sevilla y Málaga como puertas aéreas; el crucerista como
+  hipótesis; Google Trends «desde España»; la reputación usa el sentimiento BERT.
+- **Bloque 5, datos del INE** (`63776f4`): `ingesta/demanda_ine.py` y un panel al principio de
+  Análisis del destino → Visitantes. Muestra la ocupación hotelera de Jerez, El Puerto y Chiclana
+  (Sanlúcar no es punto turístico del INE), las viviendas turísticas y el origen de los turistas
+  por telefonía (extranjeros por país y españoles por municipio). Jerez tiene 706.450
+  pernoctaciones (−2,3 %) y una ocupación del 34 % en enero frente al 69 % en agosto. Sevilla
+  aporta el 21 % del turismo nacional.
+- **Bloque 5, bandeja de reseñas** (`76550a4`): `analitica/bandeja.py` y un panel en Análisis
+  por bodega → Reseñas. Pone primero las de 1-3★ sin contestar, tiene filtros y prepara borradores
+  por plantilla en 7 idiomas, con tono positivo, neutro o de disculpa según las estrellas. Del
+  autor solo se muestra el nombre de pila. Tiene pruebas en `tests/test_bandeja.py`.
+
+**Siguiente, por orden** (detalle en `docs/pendientes.md`):
+1. Bloque 5: **temas concretos de las reseñas** (horarios, idioma de la visita, precio, tamaño
+   del grupo, guía). Después vienen precios de visitas, objetivos del plan, seguimiento de
+   actuaciones, informe periódico y vista por municipio, eventos, otras plataformas, datos
+   propios, resto de la Ruta y bodegas pequeñas.
+2. Restos:
+   - bandeja: aviso por correo y marcar como contestada;
+   - INE: llevarlo al motor de recomendaciones;
+   - bloque 3: el destino tiene 12 recomendaciones; comparar precio con el grupo competidor;
+     coste y plazo en Escenarios; «revisa tu ficha»;
+   - bloque 4: Trends mundial «sherry wine» frente a «rioja wine» (falta `pytrends` en el iMac).
+3. **Bloque 2, confidencialidad:** sin empezar. Va unido al RGPD de siempre (nombres de autor en
+   `resenas.csv`, en el repositorio público).
+4. Siguen abiertos de antes: hablar con Paula de las fases C y D, y la red de recursos de la Ruta.
+
+## ═══ ESTADO AL CERRAR EL 10/12/2026 (portátil) ═══
 
 **Todo está publicado y comprobado en la web, y `main` coincide con GitHub.** Se continúa en el
 iMac. Comprobar al empezar: `git branch --show-current` → `main`, y `git log --oneline -3` con
