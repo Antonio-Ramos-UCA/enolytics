@@ -1,9 +1,86 @@
 # ENOLYTICS — Tareas pendientes (backlog)
 
 > Lista viva de todo lo que queda por hacer, para no perder el hilo entre sesiones.
-> Marca con [x] lo completado. Última actualización: 2026-10-28 (pase de registro
+> Marca con [x] lo completado. Última actualización: 2026-12-11 (plan de mejora tras la evaluación como gestor). Antes: 2026-10-28 (pase de registro
 > profesional, logos FEDER al área principal, y frecuencia MENSUAL decidida para la
 > automatización de reseñas).
+
+## 🎯 PLAN DE MEJORA TRAS LA EVALUACIÓN COMO GESTOR (11/12/2026)
+
+Origen: dos ejercicios de rol, como gestor de destino y como gestor de enoturismo de bodega.
+Detalle en `docs/evaluacion_gestor_destino.md` y `docs/evaluacion_gestor_bodega.md`.
+Conclusión común: cifras coherentes, menos método a la vista, recomendaciones sin plantilla,
+seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha en privado.
+
+**1. Coherencia de cifras ✅ HECHO el 11/12 (sin commit todavía)**
+- [x] Una sola cifra por atributo. **Hecho:** «Aspectos valorados» usa ya el sentimiento
+  (`reputacion.aspectos(..., sentimiento=)`, umbrales 4,00 / 3,70) y la tarjeta del Resumen
+  redondea igual que la recomendación. «Aspectos valorados» da la nota media en estrellas de las
+  reseñas que mencionan el atributo (`reputacion.aspectos`); el resto da el sentimiento BERT.
+  Ejemplos: Organización y reserva 3,53 / 3,54 / 4,05; Personal y trato 4,33 / 4,66.
+- [x] Cruceristas: el último año en todas las vistas. **Hecho:** tarjetas con 2025; la
+  comparación con ACEVIN sigue en 2024, rotulada, y el hallazgo y la recomendación dicen lo de
+  2025. Mercado y la recomendación usan 2024
+  (696.151, +2,4 %); Escenarios usa 2025 (624.540, −10 %).
+- [x] (**Hecho:** se calcula, ya no está escrito a mano) Porcentaje de 5★: 76 % en el Resumen y 79 % en la nota del perfil de atributos.
+- [x] (**Hecho:** Resumen y fichas usan los últimos 12 meses frente a los 12 anteriores; la
+  media histórica queda como dato secundario. «Qué ha cambiado» sigue con su referencia de 24
+  meses, rotulada) Nota del destino: 4,57 global, 4,68 en 12 meses y 4,65 en 2025. Dejar una cifra
+  principal y el resto como detalle.
+- [x] (**Hecho**, ahora «2,95 / 5 · últimos 12 meses») Ficha de bodega: «Valoración global 4,68» con «−1,95» debajo parece una caída a 2,73.
+- [x] (**Hecho:** los «pierde terreno» sin otra señal van en una sola recomendación de
+  prioridad baja, que avisa si la bodega mejora en 12 meses; las dos bodegas revisadas pasan
+  de 8 a 5 recomendaciones) Bodega que mejora: «Qué ha cambiado» dice «mejora excepcional» y las recomendaciones dicen
+  «pierde terreno» en 4 atributos. No pueden contradecirse.
+- [x] (**Hecho:** `_num_es`, separadores de Plotly y `_coma_decimal` en las
+  recomendaciones) Decimales con coma en toda la app y en las recomendaciones (40.4 €, 3.54/5).
+
+**2. Confidencialidad (bloqueante para enseñarla a las bodegas)**
+- [ ] Vistas del destino sin nombres de bodegas: la recomendación de respuesta a reseñas
+  nombra a una bodega, y Competencia tiene un gráfico de 15 bodegas con nota.
+- [ ] Acceso privado por bodega a su ficha.
+- [ ] Sin nombre de autor en las reseñas (enlaza con el bloque RGPD de abajo).
+
+**3. Recortar**
+- [ ] Llevar a Metodología los desplegables «Categoría SEGITTUR · Indicadores previstos».
+- [ ] Reducir el perfil nacional de ACEVIN a una línea.
+- [ ] Gráficos de método (co-ocurrencias, Kano, DIPA, IPA/IPCA/DIPCA de bodega): dejar una
+  frase de conclusión y mover el gráfico a un desplegable o a Metodología.
+- [ ] Recomendaciones: de 3 a 5 por destino o bodega, sin repeticiones (Organización y reserva
+  sale 3 veces), sin «pierde terreno» con diferencias mínimas, ordenadas por impacto (hoy el
+  zoom de la web sale en rojo).
+- [ ] Semáforo por área: hoy cuenta recomendaciones (circular). Replantearlo o quitarlo.
+- [ ] Escenarios: combinados, con coste y plazo, o quitarlo.
+- [ ] Ficha de bodega: convertirla en «revisa tu ficha» (qué falta o está desactualizado).
+- [ ] Grupo competitivo: explicar por qué es competidor, etiquetas en español y comparar la
+  bodega con su grupo, no con la media del Marco.
+
+**4. Diagnósticos poco creíbles**
+- [ ] Vuelos: incluir Sevilla y Málaga como puertas de entrada; no proponer rutas directas a
+  Jerez desde EE. UU. o Italia.
+- [ ] Cruceristas: dato 2025; presentar como hipótesis mientras no haya dato de conversión.
+- [ ] Google Trends: añadir «sherry» para la demanda internacional.
+- [ ] Rioja Alta frente al Marco: avisar de que son solo 3 rutas con dato de ingresos.
+
+**5. Lo que falta (por orden de valor)**
+- [ ] Pernoctaciones y ocupación (INE, Encuesta de Ocupación Hotelera) de Jerez, El Puerto y
+  Sanlúcar, y las viviendas turísticas.
+- [ ] Movilidad INE por telefonía móvil (ya en la lista).
+- [ ] Bandeja de reseñas por bodega: nuevas y críticas sin contestar arriba, filtros, borrador
+  de respuesta en el idioma del cliente y aviso por correo.
+- [ ] Temas concretos sacados de las reseñas: horarios, idioma de la visita, precio
+  mencionado, tamaño del grupo, guía.
+- [ ] Precios y catálogo de visitas (ya pendiente como «precios A/B»).
+- [ ] Objetivos y metas del plan estratégico, con su avance.
+- [ ] Seguimiento de actuaciones: hecha, cuándo y qué efecto ha tenido.
+- [ ] Informe del destino periódico y descargable; vista por municipio.
+- [ ] Calendario de eventos y su efecto en la demanda.
+- [ ] Otras plataformas: TripAdvisor, GetYourGuide, Civitatis.
+- [ ] Datos propios de cada bodega (visitas, ventas, reservas), si los quiere aportar.
+- [ ] Resto de la Ruta (restaurantes, tabancos, hoteles) y reputación comparada con otras
+  rutas.
+- [ ] Algo útil para las 25 bodegas sin muestra suficiente (perfil de Google, grupo, lecturas
+  conjuntas).
 
 ## 🚨 RGPD — DATOS PERSONALES EN UN REPOSITORIO PÚBLICO (detectado el 18/11/2026)
 

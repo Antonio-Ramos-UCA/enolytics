@@ -22,9 +22,20 @@ from __future__ import annotations
 
 import pandas as pd
 
-# Umbrales para clasificar el signo de un aspecto (nota media sobre 5)
+# Umbrales para clasificar el signo de un aspecto cuando se mide con la NOTA MEDIA en
+# estrellas de las reseñas que lo mencionan (modo antiguo, sin sentimiento).
 UMBRAL_POSITIVO = 4.40
 UMBRAL_NEGATIVO = 3.80
+
+# Umbrales cuando se mide con el SENTIMIENTO hacia el atributo (BERT, 1-5), que es la cifra
+# que usa el resto de la plataforma (IPA, recomendaciones, Resumen). El sentimiento hacia un
+# atributo concreto es más severo que la nota de la visita entera (media del Marco ≈ 4,1
+# frente a 4,6 en estrellas), así que los umbrales son más bajos. Criterio del equipo
+# (11/12/2026): con ellos, en el Marco salen «destacan» los cinco atributos centrales,
+# «variadas» Gastronomía y Precio, y «descontento» Organización y reserva, que es lo mismo
+# que dice el mapa de prioridades.
+UMBRAL_POSITIVO_SENT = 4.00
+UMBRAL_NEGATIVO_SENT = 3.70
 
 SIGNOS = {
     "positivo": ("↗", "Lo destacan"),
@@ -49,23 +60,49 @@ def distribucion_estrellas(resenas: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(filas)
 
 
-def _signo(desempeno: float) -> str:
-    if desempeno >= UMBRAL_POSITIVO:
+def _signo(desempeno: float, positivo: float = UMBRAL_POSITIVO,
+           negativo: float = UMBRAL_NEGATIVO) -> str:
+    if desempeno >= positivo:
         return "positivo"
-    if desempeno < UMBRAL_NEGATIVO:
+    if desempeno < negativo:
         return "negativo"
     return "mixto"
 
 
-def aspectos(anotadas: pd.DataFrame, min_menciones: int = MIN_MENCIONES) -> pd.DataFrame:
-    """Aspectos mencionados: nº de menciones, nota media y signo (positivo/mixto/negativo).
+def aspectos(anotadas: pd.DataFrame, min_menciones: int = MIN_MENCIONES,
+             sentimiento: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Aspectos mencionados: nº de menciones, desempeño y signo (positivo/mixto/negativo).
 
     `anotadas` son reseñas ya pasadas por `nlp.anotar_resenas` (una columna booleana por
     atributo). Devuelve las columnas: atributo, menciones, desempeno, signo, icono, etiqueta.
+
+    Si se pasa `sentimiento` (tabla reseña-atributo de `nlp.sentimiento.cargar()`), el
+    desempeño es el **sentimiento medio hacia el atributo** en esas reseñas, la misma cifra
+    que el resto de la plataforma. Sin él, es la nota media en estrellas (modo antiguo), que
+    da valores más altos y no coincide con el IPA ni con las recomendaciones.
     """
     from enolytics.nlp import analisis as nlp
 
-    if anotadas.empty or "atributos" not in anotadas.columns:
+    if anotadas.empty:
+        return pd.DataFrame()
+
+    if sentimiento is not None and not sentimiento.empty and "resena_id" in anotadas.columns:
+        sub = sentimiento[sentimiento["resena_id"].isin(anotadas["resena_id"])]
+        g = sub.groupby("atributo")["sentimiento"].agg(["mean", "size"])
+        g = g[g["size"] >= min_menciones]
+        filas = []
+        for atributo, r in g.iterrows():
+            s = _signo(float(r["mean"]), UMBRAL_POSITIVO_SENT, UMBRAL_NEGATIVO_SENT)
+            icono, etiqueta = SIGNOS[s]
+            filas.append({"atributo": atributo, "menciones": int(r["size"]),
+                          "desempeno": round(float(r["mean"]), 3), "signo": s,
+                          "icono": icono, "etiqueta": etiqueta})
+        if not filas:
+            return pd.DataFrame()
+        return (pd.DataFrame(filas).sort_values("menciones", ascending=False)
+                .reset_index(drop=True))
+
+    if "atributos" not in anotadas.columns:
         return pd.DataFrame()
 
     # `atributos` es una lista de nombres de atributo por reseña (salida de anotar_resenas)

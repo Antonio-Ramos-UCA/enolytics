@@ -20,6 +20,8 @@ Uso:
 """
 from __future__ import annotations
 
+import re
+
 from dataclasses import dataclass, field
 
 PRIORIDADES = {"alta": 0, "media": 1, "baja": 2}
@@ -58,6 +60,14 @@ def evidencia_por_senales(n: int) -> str:
     return "fuerte" if n >= 2 else "moderada" if n == 1 else "hipotesis"
 
 
+_RE_DECIMAL = re.compile(r"(?<![\d.,])([+\-−]?\d+)\.(\d{1,2})(?![\d])")
+
+
+def _coma_decimal(texto: str) -> str:
+    """Cambia el punto decimal por coma en números con 1 o 2 decimales."""
+    return _RE_DECIMAL.sub(r"\1,\2", texto) if isinstance(texto, str) else texto
+
+
 @dataclass
 class Recomendacion:
     """Una recomendación accionable, con su evidencia."""
@@ -73,6 +83,13 @@ class Recomendacion:
     evidencia: str | None = None  # None = la que permitan las señales; solo se puede rebajar
 
     def __post_init__(self):
+        # Coma decimal en todo el texto visible («40.4 €» → «40,4 €»). Solo se tocan números
+        # con 1 o 2 decimales: «696.151» (punto de millar, 3 cifras) no cambia.
+        self.titulo = _coma_decimal(self.titulo)
+        self.diagnostico = _coma_decimal(self.diagnostico)
+        self.accion = _coma_decimal(self.accion)
+        self.senales = [_coma_decimal(x) for x in self.senales]
+        self.supuestos = [_coma_decimal(x) for x in self.supuestos]
         maximo = evidencia_por_senales(len(self.senales))
         if self.evidencia is None:
             self.evidencia = maximo
@@ -400,6 +417,15 @@ def recomendaciones_destino(
             v = acevin[(acevin["anio"] == anio_c) & (acevin["ruta"] == FOCO)]
             if not v.empty and n_cru > int(v["visitantes"].iloc[0]):
                 n_bod = int(v["visitantes"].iloc[0])
+                # Si hay un año de cruceros más reciente que ACEVIN, se dice cómo ha ido
+                # (evaluación del 11/12/2026: en 2025 bajaron un 10 % y no se mencionaba).
+                anio_u = max(completos)
+                ultimo = ""
+                if anio_u > anio_c and n_cru:
+                    n_u = int(cruceros[cruceros["AÑO"] == anio_u]["PASAJEROS_CRUCERO"].sum())
+                    var = f"{(n_u / n_cru - 1) * 100:+.1f}".replace(".", ",")
+                    ultimo = (f" En {anio_u} fueron " + f"{n_u:,}".replace(",", ".") +
+                              f" ({var} %).")
                 recs.append(Recomendacion(
                     prioridad="alta", inteligencia="Mercado",
                     titulo="Captar al crucerista: un mercado a 40 minutos del Marco",
@@ -407,8 +433,8 @@ def recomendaciones_destino(
                                  f" cruceristas** en la Bahía de Cádiz, **más que los "
                                  f"{n_bod:,}".replace(",", ".") +
                                  f" visitantes que recibieron TODAS las bodegas del Marco "
-                                 f"juntas**. Y su temporada alta es **octubre-noviembre**, "
-                                 f"justo cuando el enoturismo cae."),
+                                 f"juntas**." + ultimo + " Y su temporada alta es "
+                                 f"**octubre-noviembre**, justo cuando el enoturismo cae."),
                     accion=("Diseñar **excursiones de medio día** empaquetadas con las navieras "
                             "y las agencias receptivas del puerto (visita + cata, 4-5 horas). "
                             "Atiende simultáneamente dos objetivos: **captar demanda nueva** y **reducir "
@@ -706,6 +732,39 @@ def recomendaciones_bodega(
         for _, r in dipca[dipca["tendencia"].str.contains("Pierde", case=False, na=False)].iterrows():
             señales.setdefault(r["atributo"], {})["dipca"] = r
 
+    # Atributos cuya ÚNICA señal es el DIPCA («pierde terreno»): se agrupan en una sola
+    # recomendación de prioridad baja (evaluación del 11/12/2026). Antes salía una tarjeta por
+    # atributo, con la misma acción genérica, y en una bodega que mejora en los últimos 12
+    # meses (Lustau) contradecían el aviso de «Qué ha cambiado»: el DIPCA parte la historia
+    # por la mediana (mediados de 2024) y diluye lo más reciente.
+    solo_dipca = {a: s_["dipca"] for a, s_ in señales.items() if set(s_) == {"dipca"}}
+    for a in solo_dipca:
+        señales.pop(a)
+    if solo_dipca:
+        orden = sorted(solo_dipca.items(),
+                       key=lambda kv: kv[1]["brecha_final"] - kv[1]["brecha_inicial"])
+        lista = "; ".join(f"«{a}» (brecha de {r['brecha_inicial']:+.2f} a "
+                          f"{r['brecha_final']:+.2f})".replace(".", ",")
+                          for a, r in orden)
+        mejora = bool(alerta) and alerta.get("estado") == "oportunidad"
+        diag = (f"Frente al resto del Marco, la bodega ha perdido algo de ventaja desde "
+                f"mediados del periodo analizado en: {lista}.")
+        if mejora:
+            diag += (" **En los últimos 12 meses, en cambio, su valoración mejora** (ver «Qué "
+                     "ha cambiado»): esta comparación abarca varios años y puede no recoger aún "
+                     "esa mejora.")
+        recs.append(Recomendacion(
+            prioridad="baja", inteligencia="Competidores",
+            titulo=("Vigilar la posición frente al Marco" if len(solo_dipca) > 1 else
+                    f"Vigilar la posición frente al Marco en «{orden[0][0]}»"),
+            diagnostico=diag,
+            accion=("Leer las reseñas recientes de esos aspectos antes de actuar: la "
+                    "diferencia con el Marco es pequeña y puede ser pasajera."),
+            fuente="Reseñas de la bodega (DIPCA)",
+            senales=["pierde terreno frente al Marco con el tiempo (DIPCA)"],
+            supuestos=["que la diferencia refleja un cambio real y no la variación propia de "
+                       "pocas reseñas por periodo"]))
+
     for atr, sig in señales.items():
         ipa_r, ipca_r, dipca_r = sig.get("ipa"), sig.get("ipca"), sig.get("dipca")
         partes = []
@@ -757,7 +816,10 @@ def recomendaciones_bodega(
 
     # --- 1-bis. Palanca de diferenciación: atributo DELEITADOR (que no sea ya un problema) ---
     if not _vacio(ipa) and "perfil" in getattr(ipa, "columns", []):
-        delei = ipa[(ipa["perfil"] == "Deleitador") & (~ipa["atributo"].isin(señales.keys()))]
+        # Ni los atributos con problema ni los que pierden terreno (agrupados arriba): no
+        # puede proponerse como palanca lo que otra tarjeta dice que empeora.
+        con_aviso = set(señales) | set(solo_dipca)
+        delei = ipa[(ipa["perfil"] == "Deleitador") & (~ipa["atributo"].isin(con_aviso))]
         if not delei.empty:
             r = delei.sort_values("desempeno", ascending=False).iloc[0]
             recs.append(Recomendacion(

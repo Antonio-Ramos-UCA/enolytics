@@ -87,6 +87,12 @@ _revisar_modulos_propios(solo_anotar=True)
 # --------------------------------------------------------------------------- #
 # Gráficos con la identidad de ENOLYTICS (sustituyen a los st.*_chart planos)
 # --------------------------------------------------------------------------- #
+def _plotly(fig, **kw):
+    """`st.plotly_chart` con coma decimal y punto de millar en ejes y etiquetas."""
+    fig.update_layout(separators=",.")
+    return st.plotly_chart(fig, **kw)
+
+
 def barras(datos, titulo: str = "", horizontal: bool = False, color=None,
            alto: int = 300, formato: str | None = None, destacar: str | None = None):
     """Gráfico de barras con el estilo de la casa. `datos`: Series (índice = categoría).
@@ -128,7 +134,7 @@ def barras(datos, titulo: str = "", horizontal: bool = False, color=None,
     if formato:
         fig.update_traces(texttemplate=formato, textposition="outside",
                           textfont=dict(size=11, color=estilo.INK_SUAVE))
-    st.plotly_chart(estilo.figura(fig, alto=alto, leyenda=False), use_container_width=True)
+    _plotly(estilo.figura(fig, alto=alto, leyenda=False), use_container_width=True)
 
 
 def lineas(datos, titulo: str = "", alto: int = 320):
@@ -146,7 +152,7 @@ def lineas(datos, titulo: str = "", alto: int = 320):
         fig.update_xaxes(dtick=1, tickformat="d")
 
     n_series = datos.shape[1] if hasattr(datos, "shape") and len(datos.shape) > 1 else 1
-    st.plotly_chart(estilo.figura(fig, alto=alto, leyenda=n_series > 1),
+    _plotly(estilo.figura(fig, alto=alto, leyenda=n_series > 1),
                     use_container_width=True)
 
 
@@ -798,10 +804,10 @@ def panel_idiomas(res: pd.DataFrame, an: pd.DataFrame, ambito: str) -> None:
     nota_h = det[det["segmento_idioma"] == HISPANO]["puntuacion"].mean()
     nota_i = det[det["segmento_idioma"] == INTL]["puntuacion"].mean()
     if pd.notna(nota_h):
-        i2.metric("Nota · hispanohablante", f"{nota_h:.2f} ★")
+        i2.metric("Nota · hispanohablante", f"{_num_es(nota_h, 2)} ★")
     if pd.notna(nota_i):
-        i3.metric("Nota · internacional", f"{nota_i:.2f} ★",
-                  f"{nota_i - nota_h:+.2f} vs hispanohablante" if pd.notna(nota_h) else None)
+        i3.metric("Nota · internacional", f"{_num_es(nota_i, 2)} ★",
+                  f"{_num_es(nota_i - nota_h, 2, signo=True)} vs hispanohablante" if pd.notna(nota_h) else None)
 
     if "idioma" in det.columns:
         top = det["idioma"].value_counts().head(8)
@@ -954,9 +960,9 @@ def tabla_alertas_atributos(t: pd.DataFrame) -> pd.DataFrame:
     })
 
 
-def _num_es(x: float, decimales: int = 1) -> str:
-    """Número con coma decimal: 102.87 → «102,9»."""
-    return f"{x:.{decimales}f}".replace(".", ",")
+def _num_es(x: float, decimales: int = 1, signo: bool = False) -> str:
+    """Número con coma decimal: 102.87 → «102,9»; con `signo`, «+102,9»."""
+    return f"{x:{'+' if signo else ''}.{decimales}f}".replace(".", ",")
 
 
 def figura_serie_alerta(fechas, valores, fila: dict, titulo: str, escala: str = "★",
@@ -1040,7 +1046,7 @@ def panel_alertas_destino() -> None:
             fig = figura_serie_alerta(r["fecha"], r["puntuacion"], {**marco, "corte_ts": corte},
                                       f"Índice mensual del Marco ({anio} = 100)", base=base)
             if fig is not None:
-                st.plotly_chart(fig, use_container_width=True)
+                _plotly(fig, use_container_width=True)
         if not atr.empty:
             st.markdown("**Los ocho atributos de la experiencia** (sentimiento, 1-5)")
             st.dataframe(tabla_alertas_atributos(atr), use_container_width=True, hide_index=True)
@@ -1077,7 +1083,7 @@ def panel_alerta_bodega(nombre: str, res_bod: pd.DataFrame) -> None:
     fig = figura_serie_alerta(r["fecha"], r["puntuacion"], {**fila, "corte_ts": corte},
                               "Nota media mensual (meses con 5 o más reseñas)")
     if fig is not None:
-        st.plotly_chart(fig, use_container_width=True)
+        _plotly(fig, use_container_width=True)
     atr = alertas_atributos_bodega(nombre)
     if not atr.empty and (atr["estado"] != "sin_datos").any():
         st.markdown("**Atributos con muestra suficiente** (sentimiento, 1-5)")
@@ -1101,22 +1107,28 @@ def ficha_reputacion(res_bod: pd.DataFrame, an_bod: pd.DataFrame, titulo: str) -
         # frente a los 12 anteriores, con la fecha de corte del corpus como referencia. Solo
         # se muestra si las dos ventanas tienen muestra suficiente; si no, la flecha sería
         # ruido de dos o tres reseñas.
+        # La cifra grande es la de los ÚLTIMOS 12 MESES y la flecha, su cambio frente a los
+        # 12 anteriores. Antes la cifra era la media histórica y la flecha la del último año:
+        # en una bodega en alerta salía «4,68» con «−1,95» debajo, como si hubiera caído a
+        # 2,73 (evaluación del 11/12/2026). La media histórica queda como dato secundario.
         var = variacion_interanual_nota(res_bod, corte=_fecha_corte_corpus())
+        historica = _num_es(res_bod["puntuacion"].mean(), 2)
         if var:
             d = round(var["delta"], 2)
-            delta = ("sin cambio en los últimos 12 meses" if d == 0 else
-                     f"{d:+.2f} en los últimos 12 meses".replace(".", ","))
-            st.metric("Valoración global", f"{res_bod['puntuacion'].mean():.2f} / 5", delta,
-                      delta_color="off" if d == 0 else "normal",
+            delta = ("sin cambio frente a los 12 anteriores" if d == 0 else
+                     f"{d:+.2f} frente a los 12 anteriores".replace(".", ","))
+            st.metric("Valoración · últimos 12 meses", f"{_num_es(var['actual'], 2)} / 5",
+                      delta, delta_color="off" if d == 0 else "normal",
                       help=(f"Nota de los 12 meses hasta el {var['hasta']}: "
-                            f"{var['actual']:.2f} ({var['n_actual']} reseñas), frente a "
-                            f"{var['previa']:.2f} en los 12 anteriores ({var['n_previa']} "
-                            f"reseñas)."))
-            st.caption(f"{len(res_bod)} reseñas en total")
+                            f"{_num_es(var['actual'], 2)} ({var['n_actual']} reseñas), frente a "
+                            f"{_num_es(var['previa'], 2)} en los 12 anteriores "
+                            f"({var['n_previa']} reseñas)."))
+            st.caption(f"{var['n_actual']} reseñas en 12 meses · media histórica {historica} "
+                       f"con {len(res_bod)} reseñas")
         else:
-            st.metric("Valoración global", f"{res_bod['puntuacion'].mean():.2f} / 5")
+            st.metric("Valoración · media histórica", f"{historica} / 5")
             st.caption(f"{len(res_bod)} reseñas en total · sin muestra suficiente para "
-                       f"comparar con el año anterior")
+                       f"comparar los últimos 12 meses con los anteriores")
     with col_dist:
         dist = rep.distribucion_estrellas(res_bod)
         for _, d in dist.iterrows():
@@ -1125,7 +1137,10 @@ def ficha_reputacion(res_bod: pd.DataFrame, an_bod: pd.DataFrame, titulo: str) -
             c2.progress(min(d["pct"] / 100, 1.0))
             c3.caption(f"{d['pct']:.0f}%")
 
-    asp = rep.aspectos(an_bod) if not an_bod.empty else pd.DataFrame()
+    # Misma cifra que el resto de la plataforma: sentimiento hacia el atributo (BERT), no la
+    # nota media en estrellas de las reseñas que lo mencionan (evaluación del 11/12/2026).
+    asp = (rep.aspectos(an_bod, sentimiento=cargar_sentimiento())
+           if not an_bod.empty else pd.DataFrame())
 
     # "Lo que dicen los visitantes" (resumen determinista a partir de los datos)
     st.markdown("**Valoración de los visitantes**")
@@ -1137,7 +1152,7 @@ def ficha_reputacion(res_bod: pd.DataFrame, an_bod: pd.DataFrame, titulo: str) -
             ca, cb, cc = st.columns([3, 5, 2])
             ca.markdown(f"{a['icono']} **{a['atributo']}** ({int(a['menciones'])})")
             cb.progress(min(a["desempeno"] / 5, 1.0))
-            cc.markdown(f"**{a['desempeno']:.2f}**/5")
+            cc.markdown(f"**{_num_es(a['desempeno'], 2)}**/5")
 
     # Gestión de la reputación: ¿contesta la bodega a sus visitantes?
     tr = rep.tasa_respuesta(res_bod)
@@ -2105,6 +2120,12 @@ if rol == VISTA_RESUMEN:
     c1, c2, c3 = st.columns(3)
 
     with c1:
+        # Misma cifra y misma comparación que la ficha de Visitantes: los últimos 12 meses
+        # frente a los 12 anteriores (antes: año natural incompleto frente al anterior, y la
+        # media histórica como «nota actual»; tres cifras distintas para lo mismo).
+        _var = variacion_interanual_nota(resenas, corte=_fecha_corte_corpus())
+        if _var:
+            _delta, _nota_act = _var["delta"], _var["actual"]
         _txt_delta = f"{_delta:+.2f}".replace(".", ",")
         _txt_nota = f"{_nota_act:.2f}".replace(".", ",")
         _col_delta = estilo.VERDE_OK if _delta >= 0 else estilo.ROJO_MAL
@@ -2113,17 +2134,23 @@ if rol == VISTA_RESUMEN:
             f'<div class="eno-cifra">'
             f'<div class="mitad"><span class="grande '
             f'{"verde" if _delta >= 0 else "rojo"}">{_txt_delta}</span>'
-            f'<span class="eno-bajo">({int(_por_anio.index[-1])} vs '
-            f'{int(_por_anio.index[-2])})</span></div>'
+            f'<span class="eno-bajo">('
+            + ("12 meses vs 12 anteriores" if _var else
+               f"{int(_por_anio.index[-1])} vs {int(_por_anio.index[-2])}")
+            + ')</span></div>'
             f'<div class="mitad">{estilo.chispa(_serie_nota, _col_delta)}'
             f'<span class="eno-bajo"><b>{_txt_nota} / 5</b>'
-            f'nota media actual</span></div></div>',
+            + ("últimos 12 meses" if _var else "nota media actual")
+            + '</span></div></div>',
             f"Google · serie {int(_por_anio.index[0])}-{int(_por_anio.index[-1])}"),
             unsafe_allow_html=True)
 
     # Sentimiento por atributo: el peor del destino y la lista completa
     _sent = cargar_sentimiento()
-    _por_atrib = (_sent.groupby("atributo")["sentimiento"].mean().sort_values(ascending=False)
+    # Redondeo a 3 decimales, como `prca_kano.csv` y las recomendaciones: así 3,535 se lee
+    # igual (3,54) en la tarjeta y en la recomendación.
+    _por_atrib = (_sent.groupby("atributo")["sentimiento"].mean().round(3)
+                  .sort_values(ascending=False)
                   if not _sent.empty else pd.Series(dtype=float))
     _media_atrib = _sent["sentimiento"].mean() if not _sent.empty else 0.0
 
@@ -2254,18 +2281,18 @@ if rol == VISTA_INTELIGENCIAS:
                 fuente("oficial", f"ACEVIN, informe de visitas {anio_i}. Ingreso por visitante = ingresos ÷ visitantes (cálculo propio).")
                 e1, e2, e3 = st.columns(3)
                 e1.metric(f"Ingresos del enoturismo ({anio_i})",
-                          f"{foco_m['ingresos_eur'].iloc[0] / 1e6:.1f} M€",
+                          f"{_num_es(foco_m['ingresos_eur'].iloc[0] / 1e6, 1)} M€",
                           help="Ingresos por visitas a bodegas y museos del Marco (ACEVIN). "
                                "No incluye alojamiento ni restauración.")
                 # La comparación cuelga de la tarjeta A LA QUE SE JUZGA (el Marco), no de la
                 # media: puesta en la media, la flecha verde decía justo lo contrario de lo
                 # que pasa (observación 6 de Paula).
                 media_nac = total["ingresos_eur"].iloc[0] / 3_036_878 if not total.empty else None
-                e2.metric("Ingreso por visitante", f"{foco_m['eur_por_visitante'].iloc[0]:.1f} €",
-                          (f"{foco_m['eur_por_visitante'].iloc[0] - media_nac:+.1f} € vs media "
+                e2.metric("Ingreso por visitante", f"{_num_es(foco_m['eur_por_visitante'].iloc[0], 1)} €",
+                          (f"{_num_es(foco_m['eur_por_visitante'].iloc[0] - media_nac, 1, signo=True)} € vs media "
                            f"nacional") if media_nac is not None else None)
                 if media_nac is not None:
-                    e3.metric("Media nacional", f"{media_nac:.1f} €",
+                    e3.metric("Media nacional", f"{_num_es(media_nac, 1)} €",
                               help="Ingreso medio por visitante en el conjunto de las Rutas del "
                                    "Vino de España.")
 
@@ -2280,11 +2307,11 @@ if rol == VISTA_INTELIGENCIAS:
                     # y muy por debajo del líder. Dicho junto, para que no parezca una
                     # contradicción con la tarjeta de arriba (observación 6 de Paula).
                     situa = (f"Está por encima de la media de las rutas españolas "
-                             f"({media_nac:.1f} €), pero a {brecha:.1f} € del líder. "
+                             f"({_num_es(media_nac, 1)} €), pero a {_num_es(brecha, 1)} € del líder. "
                              if media_nac is not None else "")
                     hallazgo(
-                        f"**Ingreso por visitante.** El Marco ingresa **{epv_marco:.1f} €** por "
-                        f"visitante; *{mejor['ruta']}*, **{mejor['eur_por_visitante']:.1f} €**. "
+                        f"**Ingreso por visitante.** El Marco ingresa **{_num_es(epv_marco, 1)} €** por "
+                        f"visitante; *{mejor['ruta']}*, **{_num_es(mejor['eur_por_visitante'], 1)} €**. "
                         f"{situa}Lidera en número de visitantes, pero obtiene menos ingreso de "
                         f"cada visita. El margen está en el precio de la visita, la venta en "
                         f"tienda y las experiencias de mayor valor."
@@ -2328,25 +2355,31 @@ if rol == VISTA_INTELIGENCIAS:
             anio_c = max(comunes) if comunes else (max(completos) if completos
                                                    else int(cruceros["AÑO"].max()))
 
-            g = cruceros[cruceros["AÑO"] == anio_c]
-            n_cru = int(g["PASAJEROS_CRUCERO"].sum())
+            # Las tarjetas de cruceros enseñan el ÚLTIMO año completo (evaluación del
+            # 11/12/2026: Mercado decía 2024 y Escenarios 2025). La comparación con las
+            # bodegas sí usa `anio_c`, el último año que también tiene ACEVIN.
+            anio_u = max(completos) if completos else anio_c
+            g = cruceros[cruceros["AÑO"] == anio_u]
+            n_cru_u = int(g["PASAJEROS_CRUCERO"].sum())
             n_esc = int(g["CRUCEROS"].sum())
+            n_cru = int(cruceros[cruceros["AÑO"] == anio_c]["PASAJEROS_CRUCERO"].sum())
 
             # Variación interanual, solo si el año anterior también está completo.
             d_cru = d_esc = None
-            if (anio_c - 1) in completos:
-                g0 = cruceros[cruceros["AÑO"] == anio_c - 1]
+            if (anio_u - 1) in completos:
+                g0 = cruceros[cruceros["AÑO"] == anio_u - 1]
                 n_cru0, n_esc0 = int(g0["PASAJEROS_CRUCERO"].sum()), int(g0["CRUCEROS"].sum())
                 if n_cru0:
-                    d_cru = (f"{(n_cru / n_cru0 - 1) * 100:+.1f}% vs {anio_c - 1}"
+                    d_cru = (f"{_num_es((n_cru_u / n_cru0 - 1) * 100, 1, signo=True)}% vs {anio_u - 1}"
                              .replace(".", ","))
                 if n_esc0:
-                    d_esc = (f"{(n_esc / n_esc0 - 1) * 100:+.1f}% vs {anio_c - 1}"
+                    d_esc = (f"{_num_es((n_esc / n_esc0 - 1) * 100, 1, signo=True)}% vs {anio_u - 1}"
                              .replace(".", ","))
 
             c1, c2, c3 = st.columns(3)
-            c1.metric(f"Cruceristas en Cádiz ({anio_c})", f"{n_cru:,}".replace(",", "."), d_cru)
-            c2.metric("Escalas de crucero", f"{n_esc:,}".replace(",", "."), d_esc)
+            c1.metric(f"Cruceristas en Cádiz ({anio_u})", f"{n_cru_u:,}".replace(",", "."),
+                      d_cru)
+            c2.metric(f"Escalas de crucero ({anio_u})", f"{n_esc:,}".replace(",", "."), d_esc)
 
             # Comparación con los visitantes a bodegas del Marco (ACEVIN)
             if not acevin.empty:
@@ -2358,16 +2391,25 @@ if rol == VISTA_INTELIGENCIAS:
                     # bodegas, o sea justo lo contrario del aviso rojo de debajo. Es el mismo
                     # patrón de la observación 6 de Paula, encontrado al repasar todas las
                     # tarjetas con delta, como ella pedía.
-                    c3.metric("Visitantes a bodegas del Marco", f"{n_bod:,}".replace(",", "."),
-                              f"{n_bod - n_cru:+,}".replace(",", ".") + " vs cruceristas")
+                    c3.metric(f"Visitantes a bodegas del Marco ({anio_c})",
+                              f"{n_bod:,}".replace(",", "."),
+                              f"{n_bod - n_cru:+,}".replace(",", ".") +
+                              f" vs cruceristas de {anio_c}")
                     if n_cru > n_bod:
+                        _ult = ""
+                        if anio_u != anio_c and n_cru:
+                            _var = _num_es((n_cru_u / n_cru - 1) * 100)
+                            _ult = (f" En {anio_u} los cruceristas fueron "
+                                    + f"{n_cru_u:,}".replace(",", ".")
+                                    + f" ({'+' if n_cru_u >= n_cru else ''}{_var} %).")
+                        _m = lambda n: f"{n:,}".replace(",", ".")  # noqa: E731
                         hallazgo(
-                            f"**Cruceristas y visitantes.** El puerto de Cádiz recibe más "
-                            f"cruceristas (**{n_cru:,}**".replace(",", ".") +
-                            f") que visitantes el conjunto de las bodegas del Marco "
-                            f"(**{n_bod:,}**".replace(",", ".") +
-                            f"). Desembarcan a unos 40 minutos de Jerez: es una demanda "
-                            f"potencial cercana que el destino no capta de forma específica."
+                            f"**Cruceristas y visitantes.** En {anio_c}, último año con dato "
+                            f"de ACEVIN, el puerto de Cádiz recibió más cruceristas "
+                            f"(**{_m(n_cru)}**) que visitantes el conjunto de las bodegas del "
+                            f"Marco (**{_m(n_bod)}**). Desembarcan a unos 40 minutos de Jerez: "
+                            f"es una demanda potencial cercana que el destino no capta de "
+                            f"forma específica." + _ult
                         )
 
             # --- El cruce de estacionalidades (la oportunidad) ---
@@ -2694,7 +2736,7 @@ if rol == VISTA_INTELIGENCIAS:
                     cols = st.columns(min(4, len(sub)))
                     for i, (_, r) in enumerate(sub.iterrows()):
                         val = (f"{r['valor']:.0f} %" if r["unidad"] == "%"
-                               else f"{r['valor']:g} {r['unidad']}")
+                               else f"{r['valor']:g} {r['unidad']}".replace(".", ","))
                         cols[i % len(cols)].metric(r["indicador"], val)
             st.divider()
         if tabla_ipa.empty and evolucion.empty:
@@ -2724,7 +2766,7 @@ if rol == VISTA_INTELIGENCIAS:
                               f"{mer_c['antelacion_busqueda'].mean():.0f} días",
                               help="Cuánto tiempo antes del viaje se busca el vuelo.")
                     p2.metric("Estancia media prevista",
-                              f"{mer_c['estancia_prevista'].mean():.1f} días")
+                              f"{_num_es(mer_c['estancia_prevista'].mean(), 1)} días")
 
                     st.markdown("**Antelación de la búsqueda por mercado emisor**")
                     st.caption("Marca cuándo lanzar la campaña en cada país: si un mercado busca con unos 170 días de antelación, la promoción del otoño tiene que empezar en primavera.")
@@ -2737,7 +2779,7 @@ if rol == VISTA_INTELIGENCIAS:
                     largo = mer_c.sort_values("estancia_prevista", ascending=False).iloc[0]
                     hallazgo(
                         f"**Estancia.** {largo['pais']} es el mercado con la estancia más larga "
-                        f"(**{largo['estancia_prevista']:.1f} días**) y busca el viaje con "
+                        f"(**{_num_es(largo['estancia_prevista'], 1)} días**) y busca el viaje con "
                         f"**{largo['antelacion_busqueda']:.0f} días** de antelación. Por "
                         f"duración, es el perfil de mayor valor potencial por visitante."
                     )
@@ -2799,7 +2841,7 @@ if rol == VISTA_INTELIGENCIAS:
                 fuente("estimado", "Muestra insuficiente para el método por impacto; se usa el clásico: importancia = menciones, desempeño = nota media de esas reseñas.")
                 cols = {"atributo": "Atributo", "importancia": "Importancia",
                         "desempeno": "Desempeño", "cuadrante": "Cuadrante IPA"}
-            st.plotly_chart(figura_ipa(tabla_ipa, metodo="prca" if ipa_es_prca else "frecuencia"),
+            _plotly(figura_ipa(tabla_ipa, metodo="prca" if ipa_es_prca else "frecuencia"),
                             use_container_width=True)
             st.dataframe(tabla_ipa.rename(columns=cols)[list(cols.values())],
                          use_container_width=True, hide_index=True)
@@ -2808,8 +2850,8 @@ if rol == VISTA_INTELIGENCIAS:
             if ipa_es_prca and "perfil" in tabla_ipa.columns and tabla_ipa["perfil"].notna().any():
                 st.markdown("##### Perfil de los atributos: higiénicos y deleitadores")
                 st.caption("Izquierda, atributos higiénicos: si fallan restan, pero su excelencia apenas suma. Derecha, deleitadores: generan satisfacción y diferencian. Tamaño del punto = importancia.")
-                st.plotly_chart(figura_perfil(tabla_ipa), use_container_width=True)
-                fuente("estimado", "Posición relativa dentro del Marco. Con el 79 % de reseñas de 5★, casi todos los atributos salen higiénicos; lo fiable es el orden entre ellos, estable con dos métodos de regresión.")
+                _plotly(figura_perfil(tabla_ipa), use_container_width=True)
+                fuente("estimado", f"Posición relativa dentro del Marco. Con el {(resenas['puntuacion'] == 5).mean() * 100:.0f} % de reseñas de 5★, casi todos los atributos salen higiénicos; lo fiable es el orden entre ellos, estable con dos métodos de regresión.")
         if not evolucion.empty:
             st.subheader("Evolución temporal de la satisfacción _(DIPA)_")
             st.caption("Sentimiento medio hacia cada atributo, por año (modelo BERT).")
@@ -2818,7 +2860,7 @@ if rol == VISTA_INTELIGENCIAS:
                 labels={"periodo": "Año", "desempeno": "Sentimiento (1-5)", "atributo": "Atributo"},
             )
             fig_dipa.update_layout(height=460, legend_title_text="Atributo")
-            st.plotly_chart(fig_dipa, use_container_width=True)
+            _plotly(fig_dipa, use_container_width=True)
             tabla_dipa = resumen_dipa(evolucion)
             if not tabla_dipa.empty:
                 st.caption("Cambio del primer al último periodo con datos:")
@@ -2843,7 +2885,7 @@ if rol == VISTA_INTELIGENCIAS:
             pares = bloque.get("pares", pd.DataFrame())
             atributos = list(nlp.ATRIBUTOS.keys())
             if not pares.empty:
-                st.plotly_chart(
+                _plotly(
                     figura_red_coocurrencia(pares, bloque.get("marginales", {}), atributos, valor),
                     use_container_width=True)
                 if valor == "equivalencia":
@@ -2856,7 +2898,7 @@ if rol == VISTA_INTELIGENCIAS:
                     m = cooc.matriz(pares, atributos, valor)
                     fig_m = px.imshow(m, color_continuous_scale=estilo.SECUENCIAL, aspect="auto",
                                       labels=dict(color="Vínculo"))
-                    st.plotly_chart(estilo.figura(fig_m, alto=400, leyenda=False),
+                    _plotly(estilo.figura(fig_m, alto=400, leyenda=False),
                                     use_container_width=True)
                     st.dataframe(pares.rename(columns={
                         "atributo_a": "Atributo A", "atributo_b": "Atributo B",
@@ -2946,7 +2988,7 @@ if rol == VISTA_INTELIGENCIAS:
             fuente("estimado", "Auditoría automática de la página de inicio de cada bodega; no revisa subpáginas.")
             t1, t2, t3 = st.columns(3)
             t1.metric("Webs auditadas", len(aud_ok))
-            t2.metric("Madurez digital media", f"{aud_ok['madurez_digital'].mean():.1f}/5")
+            t2.metric("Madurez digital media", f"{_num_es(aud_ok['madurez_digital'].mean(), 1)}/5")
             t3.metric("Con reserva online", f"{aud_ok['reserva_online'].mean() * 100:.0f}%")
 
             st.markdown("**Adopción de funcionalidades (entre las webs auditadas):**")
@@ -2980,7 +3022,7 @@ if rol == VISTA_INTELIGENCIAS:
                 fuente("observado", "Comprobaciones sobre el HTML de cada web, basadas en las WCAG. No equivale a una auditoría WCAG completa.")
                 a1, a2, a3 = st.columns(3)
                 a1.metric("Accesibilidad digital media",
-                          f"{acc_ok['indice_accesibilidad_digital'].mean():.1f}/8")
+                          f"{_num_es(acc_ok['indice_accesibilidad_digital'].mean(), 1)}/8")
                 a2.metric("Webs sin barreras graves",
                           int((acc_ok["indice_accesibilidad_digital"] >= 7).sum()),
                           f"de {len(acc_ok)} auditadas")
@@ -3050,7 +3092,7 @@ if rol == VISTA_INTELIGENCIAS:
                           f"{n_eco / n_bod * 100:.0f}% de las webs")
             if tiene_indice:
                 s3.metric("Índice medio de sostenibilidad",
-                          f"{sostenibilidad['indice_sostenibilidad'].mean():.1f}/7",
+                          f"{_num_es(sostenibilidad['indice_sostenibilidad'].mean(), 1)}/7",
                           help="Nº medio de ejes de sostenibilidad con presencia en la web.")
 
             fuente("oficial", "Certificación **Sustainable Wineries for Climate Protection** "
@@ -3266,7 +3308,7 @@ else:
             st.caption("Distancia de mercado (X) y de recursos (Y), de 0 a 1. Cuanto más cerca "
                        "del origen, más directo es el competidor. N núcleo · S sustituto · "
                        "M marginal · P potencial.")
-            st.plotly_chart(figura_terreno_competitivo(sub), use_container_width=True)
+            _plotly(figura_terreno_competitivo(sub), use_container_width=True)
             fuente("estimado", "Recursos: servicios, certificación y madurez digital. Mercado: "
                    "sentimiento por atributo, nota, ubicación e idioma; aún sin el precio de la "
                    "visita.")
@@ -3347,7 +3389,7 @@ else:
                     if bod_es_prca:
                         st.caption("Cuadrante inferior derecho: alto impacto y desempeño bajo, "
                                    "zona de actuación prioritaria.")
-                        st.plotly_chart(figura_ipa(tabla_ipa_bod, metodo="prca"),
+                        _plotly(figura_ipa(tabla_ipa_bod, metodo="prca"),
                                         use_container_width=True)
                         aviso_omitidos(an_bod)
                     else:
@@ -3365,7 +3407,7 @@ else:
                         "Izquierda, atributos higiénicos: si fallan restan, pero su excelencia "
                         "apenas suma. Derecha, deleitadores: generan satisfacción. Tamaño del "
                         "punto = importancia.")
-                    st.plotly_chart(figura_perfil(tabla_ipa_bod), use_container_width=True)
+                    _plotly(figura_perfil(tabla_ipa_bod), use_container_width=True)
 
                 # DIPA: evolución anual del sentimiento por atributo de ESTA bodega (solo si hay PRCA)
                 ev_bod = dipa_bodega(nombre) if bod_es_prca else pd.DataFrame()
@@ -3379,7 +3421,7 @@ else:
                         ev_bod, x="periodo", y="desempeno", color="atributo", markers=True,
                         labels={"periodo": "Año", "desempeno": "Sentimiento (1-5)",
                                 "atributo": "Atributo"})
-                    st.plotly_chart(estilo.figura(fig_dipa_bod, alto=360), use_container_width=True)
+                    _plotly(estilo.figura(fig_dipa_bod, alto=360), use_container_width=True)
                     resu = resumen_dipa(ev_bod)
                     if not resu.empty:
                         st.caption("Cambio del primer al último periodo con datos:")
@@ -3392,12 +3434,12 @@ else:
                     st.caption(
                         f"Sentimiento hacia cada atributo frente al resto del Marco. Brecha "
                         f"positiva: por delante. Diferencias menores de "
-                        f"{modelo_ipa.BANDA_INDIFERENCIA_SENT:.2f} cuentan como «En línea con el "
+                        f"{_num_es(modelo_ipa.BANDA_INDIFERENCIA_SENT, 2)} cuentan como «En línea con el "
                         f"Marco»."
                     )
                     cg, ct = st.columns([2, 1])
                     with cg:
-                        st.plotly_chart(figura_ipca(tabla_ipca), use_container_width=True)
+                        _plotly(figura_ipca(tabla_ipca), use_container_width=True)
                     with ct:
                         st.dataframe(
                             tabla_ipca[["atributo", "Esta bodega", "Media del Marco", "brecha"]]
