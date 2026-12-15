@@ -83,6 +83,25 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
   `datos/procesado/demanda_ine/`). Sirve para contrastar las dos fuentes y acercarse a cuántos
   visitantes recibe el Marco y cada bodega, porque hoy la app no estima visitantes por bodega
   (solo el total del Marco de ACEVIN).
+- [ ] **Actualizar todos los datos de la plataforma** (petición de Antonio del 15/12). Hoy solo las
+  **reseñas** se actualizan solas (`.github/workflows/actualizar-corpus.yml`, el día 1 de cada mes).
+  El resto se descargó a mano en su día y se queda viejo: INE (hoteles, viviendas, telefonía),
+  Dataestur (gasto con tarjeta, satisfacción), ACEVIN, cruceros, vuelos, Google Trends, oferta de
+  la Ruta, precios, accesibilidad, sostenibilidad y auditoría web. **La conexión con la API de
+  Dataestur ya existe** (`enolytics/ingesta/dataestur.py`), pero solo se usa al descargar a mano:
+  la app lee los CSV guardados (más rápida y no se cae si la API falla). Ejemplo: el gasto con
+  tarjeta y la satisfacción son del 07/07/2026. Lo que haría falta:
+  1. **Inventario** de cada fuente: qué archivo genera, de dónde sale, cada cuánto publica datos
+     nuevos la fuente y si se descarga sola o hay que hacerlo a mano (ACEVIN publica una vez al
+     año en informe; INE y Dataestur, cada mes).
+  2. **Un guion que lo actualice todo** (`scripts/actualizar_datos.py`) llamando a las funciones
+     `descargar_todo` que ya existen en `enolytics/ingesta/` (acevin, conectividad_aerea,
+     cruceros, demanda_ine, google_trends, ruta_jerez), con `--simular` como el de las reseñas.
+  3. **Automatizarlo** en GitHub Actions con la frecuencia de cada fuente, igual que las reseñas.
+  4. **Fecha de cada dato a la vista** en la app («datos de octubre de 2026») y un aviso cuando
+     una fuente lleve demasiado tiempo sin actualizarse.
+  5. Lo que no se puede descargar solo (informes en PDF, precios que verifica el equipo):
+     recordatorio en el calendario y una nota de cómo hacerlo.
 - [ ] **Caja para preguntar a Claude en la portada (Resumen)** (idea de Antonio del 15/12; sin
   empezar). El usuario escribe una pregunta y Claude responde con los datos de la plataforma.
   Antes de hacerla hay que decidir:

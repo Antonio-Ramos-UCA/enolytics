@@ -267,6 +267,17 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 
 **Siguiente:** temas concretos de las reseñas (bloque 5), salvo que Antonio elija otra cosa.
 
+**Añadido al final del 15/12:**
+- **Datos para Paula y Fernando:** Antonio eligió que los descarguen de GitHub (botón «Code» →
+  «Download ZIP», carpeta `datos/procesado/`). Hay un **borrador de correo en Gmail** con las
+  instrucciones, **sin enviar y sin destinatarios**: los añade Antonio. Se avisó de que Fernando
+  verá también los datos de las bodegas competidoras.
+- **Nueva tarea en pendientes: actualizar todos los datos de la plataforma.** Solo las reseñas se
+  actualizan solas (día 1 de cada mes). La conexión con la API de Dataestur ya existe, pero la app
+  lee CSV guardados: el gasto con tarjeta y la satisfacción son del 07/07/2026. Antonio pidió
+  **dejarlo pendiente**.
+
+
 ## ═══ ESTADO AL CERRAR EL 11/12/2026 (iMac) ═══
 
 **Todo el código está subido a GitHub** (último commit de código: `76550a4`). Comprobar al
