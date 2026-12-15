@@ -77,6 +77,47 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
 - [ ] Calendario de eventos y su efecto en la demanda.
 - [ ] Otras plataformas: TripAdvisor, GetYourGuide, Civitatis.
 - [ ] Datos propios de cada bodega (visitas, ventas, reservas), si los quiere aportar.
+- [ ] **Visitantes del SIIT de Jerez** (https://siit.jerez.es/, idea de Antonio del 15/12):
+  sacar las cifras de visitantes que publica el SIIT, el sistema de información turística del
+  Ayuntamiento de Jerez, y **cruzarlas con la movilidad por telefonía móvil del INE** (ya descargada en
+  `datos/procesado/demanda_ine/`). Sirve para contrastar las dos fuentes y acercarse a cuántos
+  visitantes recibe el Marco y cada bodega, porque hoy la app no estima visitantes por bodega
+  (solo el total del Marco de ACEVIN).
+- [ ] **Caja para preguntar a Claude en la portada (Resumen)** (idea de Antonio del 15/12; sin
+  empezar). El usuario escribe una pregunta y Claude responde con los datos de la plataforma.
+  Antes de hacerla hay que decidir:
+  - **Clave de la API de Anthropic:** irá en los «secrets» de Streamlit Cloud, nunca en el
+    repositorio. La pone Antonio (o quien gestione la cuenta), no Claude.
+  - **Acceso:** la web es pública y cada pregunta cuesta dinero. Proteger la caja con un código
+    de acceso y limitar el número de preguntas por sesión.
+  - **Qué datos se le pasan:** solo cifras agregadas (destino, recomendaciones, sentimiento por
+    atributo, INE, reseñas y nota por bodega), nunca nombres de autores de reseñas.
+  - **Reglas de respuesta:** en español, citando de dónde sale cada cifra, sin inventar datos y
+    sin rankings públicos de bodegas con nombre.
+  - Técnica: paquete `anthropic` en `requirements.txt`, modelo `claude-opus-5-5`, respuesta
+    mostrada poco a poco (streaming) y aviso si la clave no está configurada.
+- [ ] **Ideas tomadas de enolytics.com** (plataforma comercial de EE. UU. para bodegas, revisada
+  el 15/12; el análisis está en Dropbox, fuera del repositorio). Solo las que sirven al enoturismo:
+  - **«Tus tres prioridades de este mes»** al abrir la vista de bodega: las tres acciones más
+    importantes, sacadas de las recomendaciones ya priorizadas.
+  - **Informe mensual corto del destino** (como su SNAPSHOT gratuito): una página con lo que ha
+    cambiado en el mes. Va con el punto «informe periódico del destino».
+  - **Comparación anónima de cada bodega con su grupo** (tamaño, tipo de visita, zona), sin
+    nombres de las demás. Va con el bloque 2 de confidencialidad.
+  - **Menú de informes por correo:** cada bodega elige qué recibe y cada cuánto (críticas nuevas,
+    resumen mensual). Va con el aviso por correo de la bandeja de reseñas.
+  - **Registro de visitantes en la bodega:** de dónde vienen y cómo reservan. Es el dato propio
+    que más falta; va con «datos propios de cada bodega».
+  - **Casos de éxito con cifras** de las bodegas piloto (qué hicieron con ENOLYTICS y qué pasó),
+    útiles para la transferencia y la justificación FEDER.
+- [ ] **Integrar el prototipo de Paula** (artefacto de Claude hecho en local; aviso del 15/12).
+  **En espera: Paula quiere mejorarlo antes.** Cuando esté:
+  1. Pedirle el código (archivo `.html` o `.jsx` descargado del artefacto) o el enlace
+     compartido, y que indique qué datos usa (reales o de ejemplo) y qué le gusta más.
+  2. Hacer una tabla de su prototipo frente al nuestro: ya lo tenemos, ella lo resuelve mejor,
+     no lo tenemos. Decidir con Paula qué entra.
+  3. Rehacer en Streamlit lo elegido, con nuestros datos reales (no se puede pegar el código
+     tal cual). Las cifras de ejemplo de un artefacto se toman como diseño, no como dato.
 - [ ] Resto de la Ruta (restaurantes, tabancos, hoteles) y reputación comparada con otras
   rutas.
 - [ ] Algo útil para las 25 bodegas sin muestra suficiente (perfil de Google, grupo, lecturas
