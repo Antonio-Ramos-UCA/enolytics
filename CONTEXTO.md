@@ -4,7 +4,9 @@
 > poder continuar desde cualquier ordenador (este proyecto está en Dropbox y se
 > sincroniza). Si retomas con Claude en otro equipo, pásale este archivo primero.
 >
-> **Última actualización:** 2026-12-11, cierre en el iMac: **evaluación como gestor y plan de
+> **Última actualización:** 2026-12-15, cierre en el iMac: revisión de otra plataforma del
+> sector y nuevas tareas en pendientes; sin cambios en la app. Leer el bloque «ESTADO AL CERRAR EL
+> 15/12/2026». Antes, 2026-12-11, cierre en el iMac: **evaluación como gestor y plan de
 > mejora en cinco bloques** (bloques 1, 3 y 4 hechos; bloque 5 empezado: datos del INE y bandeja de
 > reseñas). **El iMac ya puede hacer push.** Leer el bloque «ESTADO AL CERRAR EL 11/12/2026». Antes,
 > 2026-12-10, cierre en el portátil: **todo publicado y comprobado en
@@ -236,7 +238,36 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 
    Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
 
-## ═══ 👉 ESTADO AL CERRAR EL 11/12/2026 (iMac) — LEER PRIMERO ═══
+## ═══ 👉 ESTADO AL CERRAR EL 15/12/2026 (iMac) — LEER PRIMERO ═══
+
+**Todo subido a GitHub.** Comprobar al empezar: `git log --oneline -3` con arriba el commit
+«CONTEXTO: cierre del 15/12…». La app no ha cambiado desde el 11/12 (último cambio de código:
+`76550a4`, bandeja de reseñas). El bloque del 11/12 sigue vigente.
+
+**Hecho hoy:**
+- **Revisión de enolytics.com**, una plataforma comercial de EE. UU. para bodegas. El informe y
+  el material están en la carpeta `ANALISIS ENOLYTICS.COM/` de Dropbox, **fuera de git**: leer
+  ahí las conclusiones y lo que queda por consultar (está apuntado en ese informe, no aquí).
+- **Nuevas tareas en `docs/pendientes.md`** (commit `44115b6`):
+  - visitantes del **SIIT de Jerez** (https://siit.jerez.es/), cruzados con la movilidad por
+    telefonía del INE;
+  - **caja para preguntar a Claude** en la portada. **Antonio dijo «todavía no»**: solo apuntada,
+    con lo que hay que decidir (clave en los secrets de Streamlit, código de acceso, límite de
+    preguntas, solo datos agregados);
+  - **integrar el prototipo de Paula** (artefacto de Claude): en espera, ella quiere mejorarlo.
+    Se redactó un prompt para que Paula genere en su Claude el documento de entrega (vistas,
+    datos reales o de ejemplo, cálculos, prioridades) y el código;
+  - **ideas útiles para el enoturismo** sacadas de esa revisión: tres prioridades del mes,
+    informe mensual del destino, comparación anónima con el grupo, menú de informes por correo,
+    registro de visitantes en la bodega y casos de éxito con cifras.
+- Consultas resueltas: dónde están en la app el alojamiento y la telefonía (Análisis del
+  destino → Visitantes); la telefonía viene del INE vía Dataestur; **la app no estima visitantes
+  por bodega** (solo el total del Marco de ACEVIN; las reseñas valen para la estacionalidad, no
+  para el volumen).
+
+**Siguiente:** temas concretos de las reseñas (bloque 5), salvo que Antonio elija otra cosa.
+
+## ═══ ESTADO AL CERRAR EL 11/12/2026 (iMac) ═══
 
 **Todo el código está subido a GitHub** (último commit de código: `76550a4`). Comprobar al
 empezar: `git status` limpio y `git log --oneline -3`. Si esta nota no aparece en el último
