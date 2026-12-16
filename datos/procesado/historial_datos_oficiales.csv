@@ -1,0 +1,7 @@
+fecha,conjunto,ultimo_mes_antes,filas_antes,ultimo_mes_despues,filas_despues,resultado,detalle
+2026-12-16,GASTO_TPV_DESTINO_PROV_MES_HISTORICO_DL.csv,202605,116,202606,120,actualizado,de 05/2026 a 06/2026
+2026-12-16,IND_SATISFACCION_PERCEPCION_DL_Andalucia.csv,202605,3608,202610,4048,actualizado,de 05/2026 a 10/2026
+2026-12-16,eoh_puntos.csv,202610,846,202610,846,sin novedades,
+2026-12-16,viviendas_turisticas.csv,202605,117,202605,117,sin novedades,
+2026-12-16,turismo_receptor.csv,202512,12576,202512,12576,sin novedades,
+2026-12-16,turismo_interno.csv,202608,95714,202608,95714,sin novedades,

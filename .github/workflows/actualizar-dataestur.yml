@@ -1,0 +1,119 @@
+# Actualización mensual de los datos oficiales de Dataestur (SEGITTUR).
+#
+# Qué hace: el día 15 de cada mes ejecuta scripts/actualizar_dataestur.py, que descarga el gasto
+# con tarjeta, la satisfacción del visitante y los datos del INE (ocupación hotelera, viviendas
+# turísticas y turistas medidos por telefonía móvil). Solo escribe los conjuntos que traen meses
+# nuevos y superan las comprobaciones del guion. Si hay cambios, hace commit y Streamlit Cloud
+# redespliega la plataforma.
+#
+# El día 15 y no el 1 para no coincidir con la actualización de reseñas
+# (actualizar-corpus.yml), que también hace commit en main.
+#
+# No necesita ninguna clave: la API de Dataestur es pública y gratuita.
+
+name: Actualizar datos oficiales (Dataestur)
+
+on:
+  schedule:
+    # 07:00 UTC del día 15 de cada mes.
+    - cron: "0 7 15 * *"
+  workflow_dispatch:
+    # Permite lanzarla a mano desde la pestaña Actions.
+    inputs:
+      simular:
+        description: "Solo mirar qué entraría, sin escribir nada"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write        # necesario para hacer commit de los CSV actualizados
+
+concurrency:
+  group: actualizar-dataestur
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Traer el repositorio
+        uses: actions/checkout@v4
+
+      - name: Preparar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Instalar dependencias
+        # Solo lo que usa el guion. pandas por debajo de 3, como en actualizar-corpus.yml:
+        # una cadena que se ejecuta sola no debe estrenar versión mayor sin probarla.
+        run: |
+          python -m pip install --upgrade pip
+          pip install "pandas>=2.0,<3.0" requests openpyxl
+
+      - name: Actualizar los datos
+        id: actualizar
+        # Si un conjunto falla, el guion termina con error, pero los que sí se actualizaron
+        # deben publicarse igual. El fallo se hace visible en el último paso.
+        continue-on-error: true
+        run: |
+          if [ "${{ inputs.simular }}" = "true" ]; then
+            python scripts/actualizar_dataestur.py --simular
+          else
+            python scripts/actualizar_dataestur.py
+          fi
+
+      - name: Publicar los datos nuevos
+        if: inputs.simular != true
+        run: |
+          # Solo se publica si cambió algún dato. El historial cambia en cada pasada, pero sin
+          # datos nuevos no merece un commit.
+          if [ -z "$(git status --porcelain datos/procesado/dataestur datos/procesado/demanda_ine)" ]; then
+            echo "Sin meses nuevos: no hay nada que publicar."
+            exit 0
+          fi
+          git config user.name  "ENOLYTICS UCA"
+          # Correo genérico del bot de GitHub: el repositorio es público.
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Tocar requirements.txt fuerza a Streamlit Cloud a rehacer el entorno y servir los CSV
+          # nuevos (ver actualizar-corpus.yml). Se reescribe siempre la misma línea.
+          python - <<'PY'
+          import datetime, pathlib
+          marca = ("# redespliegue automatico: datos oficiales actualizados el "
+                   f"{datetime.datetime.now(datetime.timezone.utc):%d/%m/%Y}. Tocar este fichero "
+                   "fuerza a Streamlit Cloud a rehacer el entorno.")
+          p = pathlib.Path("requirements.txt")
+          lineas = [l for l in p.read_text(encoding="utf-8").splitlines()
+                    if not l.startswith("# redespliegue automatico:")]
+          p.write_text("\n".join(lineas + [marca]) + "\n", encoding="utf-8")
+          PY
+
+          git add datos/procesado/dataestur datos/procesado/demanda_ine \
+                  datos/procesado/historial_datos_oficiales.csv requirements.txt
+          git commit -m "Actualizacion automatica de los datos oficiales (Dataestur)" \
+                     -m "Pasada del $(date -u +%d/%m/%Y). El detalle queda en historial_datos_oficiales.csv."
+
+          # Si main cambió mientras tanto (otra actualización o un cambio a mano), se intenta
+          # una vez colocar este commit encima. Si choca, se deja para revisarlo a mano.
+          if git push; then
+            exit 0
+          fi
+          echo "Push rechazado. Intentando colocar el commit encima de lo último…"
+          git pull --rebase origin main && git push
+
+      - name: Avisar si algún conjunto falló
+        if: steps.actualizar.outcome == 'failure'
+        run: |
+          echo "Algún conjunto no se pudo actualizar: mira el paso «Actualizar los datos»."
+          exit 1
+
+      - name: Guardar el registro de la pasada
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: historial-datos-oficiales
+          path: datos/procesado/historial_datos_oficiales.csv
+          if-no-files-found: ignore

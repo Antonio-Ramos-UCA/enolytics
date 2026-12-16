@@ -83,6 +83,16 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
   `datos/procesado/demanda_ine/`). Sirve para contrastar las dos fuentes y acercarse a cuántos
   visitantes recibe el Marco y cada bodega, porque hoy la app no estima visitantes por bodega
   (solo el total del Marco de ACEVIN).
+- [ ] **Estimar los visitantes de cada bodega** (petición de Antonio del 16/12). Hoy la app solo
+  tiene el total del Marco (ACEVIN: 340.309 visitas a bodegas en 2024) y usa las reseñas para la
+  estacionalidad, no para el volumen. Propuesta, tomada del prototipo v3:
+  1. Repartir las visitas de ACEVIN según la parte de reseñas de Google de cada bodega.
+  2. Repartirlas por meses con el calendario de visitas a bodegas del SIIT de Jerez (tarea anterior).
+  3. Ajustar el reparto con las cifras reales de las bodegas que quieran darlas («Datos propios de
+     cada bodega»). Así se corrige el sesgo: las bodegas con mucho visitante extranjero reseñan más.
+  4. Mostrarlo siempre como **estimación**, con un intervalo, nunca como recuento. Que cada bodega vea
+     solo la suya; nada de ordenar bodegas por visitantes con su nombre.
+  5. Después, añadir el reparto por municipio (tabla «El Marco por municipio» del prototipo v3).
 - [ ] **Actualizar todos los datos de la plataforma** (petición de Antonio del 15/12). Hoy solo las
   **reseñas** se actualizan solas (`.github/workflows/actualizar-corpus.yml`, el día 1 de cada mes).
   El resto se descargó a mano en su día y se queda viejo: INE (hoteles, viviendas, telefonía),
@@ -102,6 +112,17 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
      una fuente lleve demasiado tiempo sin actualizarse.
   5. Lo que no se puede descargar solo (informes en PDF, precios que verifica el equipo):
      recordatorio en el calendario y una nota de cómo hacerlo.
+
+  ✅ **Hecho el 16/12: Dataestur e INE se actualizan solos.** `scripts/actualizar_dataestur.py`
+  (con `--simular`) y `.github/workflows/actualizar-dataestur.yml`, el día 15 de cada mes. Renueva
+  gasto con tarjeta, satisfacción, ocupación hotelera, viviendas turísticas y telefonía (receptor e
+  interno). Solo escribe si hay meses nuevos y la descarga pasa las comprobaciones (columnas, no
+  retroceder, no perder filas); deja registro en `datos/procesado/historial_datos_oficiales.csv`.
+  Primera pasada en local: gasto hasta 06/2026 y satisfacción hasta 10/2026 (Dataestur había
+  revisado de paso valores antiguos de satisfacción y el gasto provisional de 05/2026). Pruebas en
+  `tests/test_actualizar_dataestur.py`. Límite conocido: si no hay meses nuevos, no recoge las
+  revisiones de meses antiguos. **Queda:** el resto de fuentes (ACEVIN, cruceros, vuelos, Trends,
+  oferta, precios…) y la fecha de cada dato a la vista en la app (puntos 1, 4 y 5).
 - [ ] **Caja para preguntar a Claude en la portada (Resumen)** (idea de Antonio del 15/12; sin
   empezar). El usuario escribe una pregunta y Claude responde con los datos de la plataforma.
   Antes de hacerla hay que decidir:
