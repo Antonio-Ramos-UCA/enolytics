@@ -1,17 +1,16 @@
-indicador,valor,unidad,categoria
-Gasto medio diario,201.8,€,Impacto económico
-Gasto medio por estancia,504.4,€,Impacto económico
-Gasto medio diario del turista español,79.09,€,Impacto económico
-Estancia media,2.85,días,Comportamiento
-Tamaño medio del grupo,5.2,personas,Perfil
-Mujeres,53.7,%,Perfil
-Entre 46 y 65 años,36.46,%,Perfil
-Aficionados al vino,36.8,%,Perfil
-Llegan en vehículo propio o alquilado,75.6,%,Comportamiento
-Han reservado online,63.06,%,Promoción y comercialización
-Conocen la marca Rutas del Vino,60.99,%,Promoción y comercialización
-Recomendados por familiares y amigos,33.83,%,Promoción y comercialización
-Pernoctan en el destino,70.38,%,Comportamiento
-Realizan visita a bodegas,70.91,%,Comportamiento
-Bodegas visitadas de media,2.35,bodegas,Comportamiento
-Motivación principal: enoturismo,39.49,%,Perfil
+indicador,valor,unidad,categoria,anio
+Gasto medio diario,345.87,€,Impacto económico,2026
+Gasto medio por estancia,878.5,€,Impacto económico,2026
+Estancia media,2.54,días,Comportamiento,2026
+Tamaño medio del grupo,10.6,personas,Perfil,2026
+Mujeres,54.04,%,Perfil,2026
+Entre 46 y 55 años,34.23,%,Perfil,2026
+Aficionados al vino,35.39,%,Perfil,2026
+Llegan en vehículo propio o alquilado,81.17,%,Comportamiento,2026
+Han reservado online,60.0,%,Promoción y comercialización,2026
+Conocen la marca Rutas del Vino,42.09,%,Promoción y comercialización,2026
+Recomendados por familiares y amigos,32.5,%,Promoción y comercialización,2026
+Pernoctan en el destino,54.98,%,Comportamiento,2026
+Realizan visita a bodegas,61.95,%,Comportamiento,2026
+Bodegas visitadas de media,2.15,bodegas,Comportamiento,2026
+Motivación principal: enoturismo,34.94,%,Perfil,2026

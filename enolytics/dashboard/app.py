@@ -2950,8 +2950,9 @@ if rol == VISTA_INTELIGENCIAS:
                 f"**{_p('Bodegas visitadas de media', lambda v: _num_es(v, 2))} bodegas** y el "
                 f"**{_p('Han reservado online', lambda v: f'{v:.0f}')} %** reserva por internet.")
             with st.expander("Ver el perfil nacional completo (ACEVIN)"):
-                fuente("oficial", "ACEVIN — Análisis de la demanda turística (628 encuestas, "
-                                  "95% de confianza, ±3,9%).")
+                fuente("oficial", "ACEVIN — Análisis de la demanda enoturística 2025-2026 "
+                                  "(1.477 encuestas aportadas por 19 Rutas del Vino; el "
+                                  "informe no indica margen de error).")
                 # La muestra y el nivel de confianza ya van en la línea de la fuente, que
                 # además trae el margen de error: aquí sobraban (observación 5 de Paula).
                 st.caption("Dato nacional: ACEVIN no lo desglosa por ruta.")

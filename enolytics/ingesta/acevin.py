@@ -39,9 +39,18 @@ INFORMES = {
 }
 
 # Informe de "Análisis de la demanda turística" (perfil del enoturista). NACIONAL, sin desglose
-# por ruta: sirve de benchmark y como plantilla de cuestionario.
-INFORME_DEMANDA = ("https://wineroutesofspain.com/wp-content/uploads/2023/10/"
-                   "informe-analisis-perfil-de-la-demanda-2023.pdf")
+# por ruta: sirve de benchmark y como plantilla de cuestionario. ACEVIN no lo publica todos los
+# años (2021, 2022, 2023 y 2026) y cambia la maqueta en cada edición, así que cada edición
+# lleva su propio juego de patrones en `_INDICADORES_DEMANDA` (16/12/2026: con los patrones de
+# 2023, la edición de 2026 solo daba 6 de 16 cifras, y dos de ellas equivocadas).
+INFORMES_DEMANDA = {
+    2023: ("https://wineroutesofspain.com/wp-content/uploads/2023/10/"
+           "informe-analisis-perfil-de-la-demanda-2023.pdf"),
+    2026: ("https://wineroutesofspain.com/wp-content/uploads/2026/09/"
+           "informe-analisis-perfil-de-la-demanda-2026.pdf"),
+}
+ANIO_DEMANDA = max(INFORMES_DEMANDA)          # la edición que usa la plataforma
+INFORME_DEMANDA = INFORMES_DEMANDA[ANIO_DEMANDA]
 
 # La ruta objeto de estudio (para destacarla en el dashboard)
 RUTA_FOCO = "Marco de Jerez"
@@ -136,7 +145,9 @@ def _parsear_oferta(texto: str) -> dict[str, dict]:
 
 
 # Indicadores del informe de demanda (nacional). Cada uno: (etiqueta, patrón, unidad, categoría)
-_INDICADORES_DEMANDA = [
+_N = r"(\d+(?:\.\d{3})*(?:,\d+)?)"
+
+_INDICADORES_DEMANDA_2023 = [
     ("Gasto medio diario", r"Gasto medio diario\s*(\d+(?:\.\d{3})*(?:,\d+)?)\s*€", "€", "Impacto económico"),
     ("Gasto medio por estancia", r"Gasto medio por estancia\s*(\d+(?:\.\d{3})*(?:,\d+)?)\s*€", "€", "Impacto económico"),
     ("Gasto medio diario del turista español",
@@ -162,15 +173,53 @@ _INDICADORES_DEMANDA = [
 ]
 
 
-def _parsear_demanda(texto: str) -> list[dict]:
-    """Extrae los indicadores clave del informe de demanda (nacional)."""
+# Edición 2025-2026 (publicada en septiembre de 2026). Ya no trae la página de resumen de
+# 2023: las cifras se toman de la frase del texto que las comenta, no de los gráficos, cuyo
+# texto mezcla los valores de varios años (el «Tamaño medio del grupo» de 2021 salía como si
+# fuera el de 2026). Cambios de contenido que conviene saber al comparar con 2023:
+#   · la edad ya no se resume en «entre 46 y 65 años»: se da el grupo mayoritario, 46-55 años;
+#   · «cómo conoció la Ruta» pasa a respuesta múltiple: los porcentajes no son comparables;
+#   · «conoce la marca»: el gráfico dice 42,09 % y el texto 40,69 %; se toma el gráfico, que
+#     suma 100 con el «no» (57,91 %);
+#   · no hay gasto diario del turista español por separado.
+_INDICADORES_DEMANDA_2026 = [
+    ("Gasto medio diario", rf"gasto medio diario del enoturista en este periodo ha sido de\s*{_N}\s*€",
+     "€", "Impacto económico"),
+    ("Gasto medio por estancia", rf"gasto medio por estancia que se sitúa en\s*{_N}\s*€",
+     "€", "Impacto económico"),
+    ("Estancia media", rf"estancia media durante el periodo [\d-]+ ha sido de\s*{_N}\s*días",
+     "días", "Comportamiento"),
+    ("Tamaño medio del grupo",
+     rf"crecimiento en el tamaño medio del grupo\.\s*{_N}\s*Tamaño medio del grupo", "personas", "Perfil"),
+    ("Mujeres", rf"mayoría de enoturistas son mujeres\s*\({_N}%\)", "%", "Perfil"),
+    ("Entre 46 y 55 años", rf"entre 46-55 años constituye un\s*{_N}%", "%", "Perfil"),
+    ("Aficionados al vino", rf"Aficionado.{{0,3}} con un\s*{_N}%", "%", "Perfil"),
+    ("Llegan en vehículo propio o alquilado", rf"vehículo propio o alquilado\s*\({_N}%\)",
+     "%", "Comportamiento"),
+    ("Han reservado online", rf"método preferido por la demanda y se mantiene estable, con un\s*{_N}%",
+     "%", "Promoción y comercialización"),
+    ("Conocen la marca Rutas del Vino", rf"Conocía la marca Rutas del Vino de España\?\s*Sí\s*{_N}%",
+     "%", "Promoción y comercialización"),
+    ("Recomendados por familiares y amigos", rf"descubren la Ruta en cuestión\s*\({_N}%\)",
+     "%", "Promoción y comercialización"),
+    ("Pernoctan en el destino", rf"Sí pernocta\s*{_N}%", "%", "Comportamiento"),
+    ("Realizan visita a bodegas", rf"Visita a bodegas\s*\({_N}%\)", "%", "Comportamiento"),
+    ("Bodegas visitadas de media", rf"visitan\s*{_N}\s*bodegas de media", "bodegas", "Comportamiento"),
+    ("Motivación principal: enoturismo", rf"Enoturismo\s*\({_N}%\)", "%", "Perfil"),
+]
+
+_INDICADORES_DEMANDA = {2023: _INDICADORES_DEMANDA_2023, 2026: _INDICADORES_DEMANDA_2026}
+
+
+def _parsear_demanda(texto: str, anio: int = ANIO_DEMANDA) -> list[dict]:
+    """Extrae los indicadores clave del informe de demanda (nacional) de la edición `anio`."""
     filas = []
-    for etiqueta, patron, unidad, categoria in _INDICADORES_DEMANDA:
+    for etiqueta, patron, unidad, categoria in _INDICADORES_DEMANDA[anio]:
         m = re.search(patron, texto, flags=re.IGNORECASE)
         if m:
             valor = float(m.group(1).replace(".", "").replace(",", "."))
             filas.append({"indicador": etiqueta, "valor": valor,
-                          "unidad": unidad, "categoria": categoria})
+                          "unidad": unidad, "categoria": categoria, "anio": anio})
     return filas
 
 
@@ -275,20 +324,31 @@ def descargar_oferta(anio: int = 2024, verbose: bool = True) -> list[dict]:
     return filas
 
 
-def descargar_demanda(verbose: bool = True) -> list[dict]:
-    """Perfil del enoturista (informe de demanda de ACEVIN). ⚠️ Dato NACIONAL, no por ruta."""
-    r = requests.get(INFORME_DEMANDA, timeout=60, headers={"User-Agent": config.USER_AGENT})
-    r.raise_for_status()
-    filas = _parsear_demanda(_texto_pdf(r.content))
+def descargar_demanda(verbose: bool = True, contenido: bytes | None = None) -> list[dict]:
+    """Perfil del enoturista (informe de demanda de ACEVIN). ⚠️ Dato NACIONAL, no por ruta.
+
+    `contenido`: el PDF ya descargado, para no pedirlo otra vez.
+    """
+    if contenido is None:
+        r = requests.get(INFORME_DEMANDA, timeout=60, headers={"User-Agent": config.USER_AGENT})
+        r.raise_for_status()
+        contenido = r.content
+    filas = _parsear_demanda(_texto_pdf(contenido))
+    esperados = len(_INDICADORES_DEMANDA[ANIO_DEMANDA])
+    if len(filas) < esperados:
+        # No se escribe un perfil a medias: si la maqueta cambió, se ve aquí y no en la app.
+        faltan = {e for e, *_ in _INDICADORES_DEMANDA[ANIO_DEMANDA]} - {f["indicador"] for f in filas}
+        raise ValueError(f"El informe de demanda {ANIO_DEMANDA} solo da {len(filas)}/{esperados} "
+                         f"indicadores; faltan: {', '.join(sorted(faltan))}")
 
     destino = config.DATOS_PROCESADO / "acevin"
     destino.mkdir(parents=True, exist_ok=True)
     with open(destino / "perfil_demanda.csv", "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=["indicador", "valor", "unidad", "categoria"])
+        w = csv.DictWriter(f, fieldnames=["indicador", "valor", "unidad", "categoria", "anio"])
         w.writeheader()
         w.writerows(filas)
     if verbose:
-        print(f"  ✓ perfil_demanda.csv ({len(filas)}/{len(_INDICADORES_DEMANDA)} indicadores)")
+        print(f"  ✓ perfil_demanda.csv · edición {ANIO_DEMANDA} ({len(filas)}/{esperados} indicadores)")
         for x in filas:
             print(f"      · {x['indicador']}: {x['valor']} {x['unidad']}")
     return filas

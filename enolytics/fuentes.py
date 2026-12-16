@@ -81,6 +81,7 @@ class Fuente:
     areas: tuple = ()         # pestañas del análisis del destino donde se usa (clave de config)
     fecha_captura: str | None = None   # solo para las fotos sin fecha dentro (AAAA-MM-DD)
     anual: bool = False       # el último dato es un año, no un mes
+    bienal: bool = False      # informe anual que abarca dos años (p. ej. «2025-2026»)
 
 
 FUENTES: list[Fuente] = [
@@ -123,6 +124,11 @@ FUENTES: list[Fuente] = [
     Fuente("acevin", "Visitas a bodegas y museos de las Rutas del Vino", "ACEVIN",
            "acevin/visitantes_rutas.csv", "A mano, una vez al año (informe en PDF)", 22,
            ("economica", "mercado", "competidores", "clientes"), anual=True),
+    # El perfil del enoturista sale cada septiembre con dos años en el título (edición 2026 =
+    # «2025-2026»): con margen de 12 meses avisa si en diciembre de 2027 no hay edición nueva.
+    Fuente("perfil", "Perfil del enoturista (referencia nacional)", "ACEVIN",
+           "acevin/perfil_demanda.csv", "A mano, una vez al año (informe en PDF)", 12,
+           ("clientes", "sostenibilidad"), anual=True, bienal=True),
     Fuente("precios", "Precios de las visitas", "Webs de las bodegas (revisado por el equipo)",
            "precios_experiencias.csv", "A mano, con revisión del equipo", 12, ("negocios",)),
     Fuente("oferta", "Catálogo de bodegas y servicios de la Ruta",
@@ -183,6 +189,8 @@ def tabla_fuentes(hoy: pd.Timestamp | None = None, base: Path | None = None) -> 
             hasta = "—"
         elif f.fecha_captura:
             hasta = f"captura de {texto_mes(u)}"
+        elif f.bienal:
+            hasta = f"informe {u // 100 - 1}-{u // 100}"
         elif f.anual:
             hasta = f"año {u // 100}"
         else:
