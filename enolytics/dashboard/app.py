@@ -2953,6 +2953,8 @@ if rol == VISTA_INTELIGENCIAS:
                 fuente("oficial", "ACEVIN — Análisis de la demanda enoturística 2025-2026 "
                                   "(1.477 encuestas aportadas por 19 Rutas del Vino; el "
                                   "informe no indica margen de error).")
+                st.caption("El Marco de Jerez aporta 92 de las 1.477 encuestas (6 %): es una "
+                           "referencia de España, no un perfil del visitante de Jerez.")
                 # La muestra y el nivel de confianza ya van en la línea de la fuente, que
                 # además trae el margen de error: aquí sobraban (observación 5 de Paula).
                 st.caption("Dato nacional: ACEVIN no lo desglosa por ruta.")

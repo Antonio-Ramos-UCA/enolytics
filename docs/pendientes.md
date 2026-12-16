@@ -93,6 +93,12 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
   4. Mostrarlo siempre como **estimación**, con un intervalo, nunca como recuento. Que cada bodega vea
      solo la suya; nada de ordenar bodegas por visitantes con su nombre.
   5. Después, añadir el reparto por municipio (tabla «El Marco por municipio» del prototipo v3).
+- [ ] **Pedir las respuestas de Jerez de la encuesta de ACEVIN** (petición de Antonio del 16/12).
+  La encuesta «#ILOVEENOTURISMO» (Qualtrics, gestionada por Eurecat) alimenta el informe de perfil
+  de la demanda, pero ACEVIN solo publica cifras de España. Pedir a la Ruta del Vino y Brandy del
+  Marco de Jerez o a ACEVIN las respuestas del Marco (sin datos personales: sin correos del
+  sorteo) para tener el perfil del visitante de Jerez en lugar de la referencia nacional, y
+  contrastar sus notas de 0 a 10 con los temas de las reseñas.
 - [ ] **Actualizar todos los datos de la plataforma** (petición de Antonio del 15/12). Hoy solo las
   **reseñas** se actualizan solas (`.github/workflows/actualizar-corpus.yml`, el día 1 de cada mes).
   El resto se descargó a mano en su día y se queda viejo: INE (hoteles, viviendas, telefonía),
