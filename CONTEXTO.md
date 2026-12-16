@@ -4,7 +4,9 @@
 > poder continuar desde cualquier ordenador (este proyecto está en Dropbox y se
 > sincroniza). Si retomas con Claude en otro equipo, pásale este archivo primero.
 >
-> **Última actualización:** 2026-12-15, cierre en el iMac: revisión de otra plataforma del
+> **Última actualización:** 2026-12-16, iMac (sesión en curso): **todos los datos automáticos se
+> actualizan solos** (día 15), fecha de cada dato en la app, perfil de ACEVIN 2025-2026 y aviso de
+> informes nuevos de ACEVIN. Leer el bloque «ESTADO A 16/12/2026». Antes, 2026-12-15, cierre en el iMac: revisión de otra plataforma del
 > sector y nuevas tareas en pendientes; sin cambios en la app. Leer el bloque «ESTADO AL CERRAR EL
 > 15/12/2026». Antes, 2026-12-11, cierre en el iMac: **evaluación como gestor y plan de
 > mejora en cinco bloques** (bloques 1, 3 y 4 hechos; bloque 5 empezado: datos del INE y bandeja de
@@ -238,7 +240,52 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 
    Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
 
-## ═══ 👉 ESTADO AL CERRAR EL 15/12/2026 (iMac) — LEER PRIMERO ═══
+## ═══ 👉 ESTADO A 16/12/2026 (iMac, sesión en curso) — LEER PRIMERO ═══
+
+**Todo subido a GitHub.** Comprobar al empezar: `git log --oneline -5`. Commits del día:
+`beda515` (Dataestur e INE solos), `ca0c377` (cruceros, vuelos, Trends y fecha de cada dato),
+`6f12c95` (perfil ACEVIN 2025-2026), `dc30be4` (aviso de informes nuevos de ACEVIN), `3674d84`
+(frase sobre la muestra de Jerez) y el de este CONTEXTO.
+
+**Hecho hoy:**
+- **Análisis del prototipo v3 de Paula** (artefacto de Claude): guardado en
+  `ANALISIS PROTOTIPO V3/analisis_prototipo_v3.md`, **fuera de git**. Prioridades para integrar:
+  temas de las reseñas, SIIT, fechas de las fuentes (ya hecho), visitantes por bodega.
+- **Nueva tarea: estimar los visitantes de cada bodega** (en pendientes, con el método en 5 pasos:
+  reparto de ACEVIN por cuota de reseñas, calendario SIIT, calibrar con datos reales, siempre
+  estimación con intervalo y cada bodega solo la suya).
+- **Actualización automática de datos** (flujo `.github/workflows/actualizar-datos.yml`, día 15 a
+  las 07:00 UTC; guion `scripts/actualizar_datos.py`): gasto, satisfacción, INE (hoteles,
+  viviendas, telefonía), cruceros (la API de puertos ahora exige consultar puerto a puerto),
+  vuelos y Google Trends (opcional). Solo escribe si hay meses nuevos y pasan las comprobaciones;
+  registro en `datos/procesado/historial_datos_oficiales.csv`; fuerza el redespliegue de
+  Streamlit. Probado con una pasada simulada en GitHub y una real en local.
+- **Fecha de cada dato en la app:** registro de fuentes en `enolytics/fuentes.py` (22 fuentes,
+  semáforo 🟢🟡🔴). Cada pestaña del destino lleva «📅 Fecha de los datos»; Metodología tiene la
+  tabla completa. Hoy todo 🟢 salvo las visitas de ACEVIN (🟡: el informe de 2025 aún no está).
+- **Perfil del enoturista de ACEVIN actualizado a la edición 2025-2026** (1.477 encuestas, 19
+  Rutas). El PDF cambia de formato en cada edición: `acevin.py` tiene patrones por edición y no
+  escribe si falta algún indicador. Cambios grandes frente a 2023: gasto diario 201,8 → 345,87 €,
+  grupo 5,2 → 10,6, pernoctan 70 → 55 %. El informe tiene erratas (marca 42,09 vs 40,69 %).
+- **Aviso de informes nuevos de ACEVIN:** el día 15 se revisa la página del Observatorio y, si hay
+  un PDF nuevo, se abre una «issue» en GitHub (llega por correo). No descarga nada.
+- **Encuesta #ILoveEnoturismo** (Qualtrics, la gestiona Eurecat para ACEVIN): solo se leyó la
+  portada; **no se rellenó** porque Qualtrics guarda las respuestas a medias aunque no se envíen.
+  Las preguntas se reconstruyeron desde el informe. **Jerez aportó 92 de las 1.477 encuestas
+  (6 %)**, pero los resultados solo se publican para España; la app ya lo avisa.
+- **Contacto para pedir las respuestas de Jerez:** dos **borradores en Gmail, sin enviar**:
+  1. a José Luis (Ruta), con Paula y Fernando en copia: reunión en enero para enseñarle la
+     plataforma y pedirle las 92 respuestas anonimizadas y el cuestionario. **Es el primer paso.**
+  2. a ACEVIN (respuesta al hilo de junio de 2026, que no tuvo respuesta): **en espera** hasta
+     saber qué dice José Luis.
+
+**Queda a mano:** visitas de ACEVIN 2025 (cuando salga; llegará el aviso), capturas de webs en
+enero de 2027, precios en julio de 2027. **Sigue abierto el RGPD** de `resenas.csv` (nombres de
+autores y enlaces en el repositorio público).
+
+**Siguiente:** temas concretos de las reseñas (bloque 5), salvo que Antonio elija otra cosa.
+
+## ═══ ESTADO AL CERRAR EL 15/12/2026 (iMac) ═══
 
 **Todo subido a GitHub.** Comprobar al empezar: `git log --oneline -3` con arriba el commit
 «CONTEXTO: cierre del 15/12…». La app no ha cambiado desde el 11/12 (último cambio de código:
