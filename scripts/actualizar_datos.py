@@ -69,7 +69,7 @@ import pandas as pd  # noqa: E402
 
 from enolytics import config  # noqa: E402
 from enolytics.fuentes import periodo, ultimo_periodo  # noqa: E402,F401  (periodo: lo usan las pruebas)
-from enolytics.ingesta import conectividad_aerea, cruceros, dataestur, demanda_ine  # noqa: E402
+from enolytics.ingesta import acevin, conectividad_aerea, cruceros, dataestur, demanda_ine  # noqa: E402
 
 HISTORIAL = config.DATOS_PROCESADO / "historial_datos_oficiales.csv"
 
@@ -277,13 +277,50 @@ def actualizar(conjunto: Conjunto, simular: bool) -> dict:
 
 
 MARCAS = {"actualizado": "✓", "simulado": "→", "sin novedades": "=", "error": "⚠️",
-          "no disponible": "·"}
+          "no disponible": "·", "aviso": "🔔"}
+
+
+def comprobar_acevin(buscar=acevin.buscar_informes_nuevos) -> tuple[dict, list[str]]:
+    """Mira si ACEVIN ha colgado un informe nuevo. No descarga nada: solo avisa.
+
+    Cada edición cambia la maqueta del PDF, así que leerlo exige que una persona revise las
+    cifras (como con el perfil de 2026). Si la web no responde, queda «no disponible» y no hace
+    fallar la pasada.
+    """
+    fila = {"conjunto": "informes_acevin", "ultimo_mes_antes": None, "filas_antes": None,
+            "ultimo_mes_despues": None, "filas_despues": None}
+    try:
+        nuevos = buscar()
+    except Exception as e:  # pragma: no cover - depende de la red
+        return {**fila, "resultado": "no disponible",
+                "detalle": f"no se pudo revisar el Observatorio: {e}"[:300]}, []
+    if not nuevos:
+        return {**fila, "resultado": "sin novedades", "detalle": ""}, []
+    return {**fila, "resultado": "aviso",
+            "detalle": f"{len(nuevos)} PDF nuevo(s): " + " ; ".join(nuevos)}, nuevos
+
+
+def texto_aviso(nuevos: list[str]) -> str:
+    """Cuerpo del aviso que el flujo de GitHub abre como «issue»."""
+    lineas = "\n".join(f"- {u}" for u in nuevos)
+    return (f"La revisión mensual ha encontrado en el Observatorio de las Rutas del Vino "
+            f"({acevin.PAGINA_OBSERVATORIO}) estos PDF que la plataforma todavía no usa:\n\n"
+            f"{lineas}\n\n"
+            "Qué hacer:\n"
+            "1. Abrirlos y ver si es un informe nuevo (visitas, oferta e ingresos, o perfil de la "
+            "demanda) o solo una infografía.\n"
+            "2. Si es un informe, añadir su dirección en `enolytics/ingesta/acevin.py` y comprobar "
+            "que el programa lee bien todas las cifras (cada edición cambia el formato).\n"
+            "3. Cerrar este aviso. Si no se añade la dirección, el aviso vuelve a abrirse el mes "
+            "siguiente.\n")
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--simular", action="store_true", help="mira qué cambiaría, sin escribir")
     ap.add_argument("--solo", help="actualiza solo los conjuntos cuyo nombre contenga este texto")
+    ap.add_argument("--avisos", type=Path,
+                    help="si ACEVIN ha publicado algo nuevo, escribe aquí el texto del aviso")
     args = ap.parse_args(argv)
 
     print("Datos oficiales y de mercado" + (" · SIMULACIÓN, no se escribe nada" if args.simular else ""))
@@ -296,6 +333,15 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  {MARCAS[f['resultado']]} {c.nombre:34} {_mes(f['ultimo_mes_antes'])} → "
               f"{_mes(f['ultimo_mes_despues'])}  {f['resultado']}"
               f"{' · ' + f['detalle'] if f['detalle'] else ''}")
+
+    if not args.solo or args.solo.lower() in "informes acevin":
+        print("  … Informes nuevos de ACEVIN", flush=True)
+        f, nuevos = comprobar_acevin()
+        filas.append(f)
+        print(f"  {MARCAS[f['resultado']]} {'Informes nuevos de ACEVIN':34} {f['resultado']}"
+              f"{' · ' + f['detalle'] if f['detalle'] else ''}")
+        if nuevos and args.avisos:
+            args.avisos.write_text(texto_aviso(nuevos), encoding="utf-8")
 
     vuelos = {"busquedas.csv", "reservas.csv"}
     if not args.simular and any(f["conjunto"] in vuelos and f["resultado"] == "actualizado"
@@ -313,7 +359,9 @@ def main(argv: list[str] | None = None) -> int:
     n_act = sum(f["resultado"] in ("actualizado", "simulado") for f in filas)
     n_err = sum(f["resultado"] == "error" for f in filas)
     n_nd = sum(f["resultado"] == "no disponible" for f in filas)
-    print(f"\n{n_act} conjunto(s) con meses nuevos · {n_err} con error · {n_nd} no disponible(s).")
+    n_av = sum(f["resultado"] == "aviso" for f in filas)
+    print(f"\n{n_act} conjunto(s) con meses nuevos · {n_err} con error · {n_nd} no disponible(s)"
+          + (" · 🔔 ACEVIN ha publicado algo nuevo." if n_av else "."))
     return 1 if n_err else 0
 
 

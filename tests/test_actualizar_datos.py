@@ -111,3 +111,37 @@ def test_todas_las_fuentes_registradas_tienen_su_fichero():
     assert not faltan, faltan
     t = fuentes.tabla_fuentes()
     assert len(t) == len(fuentes.FUENTES) and not (t["Estado"] == "Sin datos").any()
+
+
+# --------------------------------------------------------------------------- aviso ACEVIN
+def test_acevin_detecta_pdf_nuevo():
+    from enolytics.ingesta import acevin
+    base = "".join(f'<a href="{u}">x</a>' for u in acevin.informes_conocidos())
+    assert acevin.buscar_informes_nuevos(base) == []
+    viejo = '<a href="/wp-content/uploads/2020/10/informe-visitantes-2018.pdf">v</a>'
+    assert acevin.buscar_informes_nuevos(base + viejo) == []
+    nuevo = ("https://wineroutesofspain.com/wp-content/uploads/2027/01/"
+             "informe-visitas-a-bodegas-2025.pdf")
+    assert acevin.buscar_informes_nuevos(base + f'<a href="{nuevo}">n</a>') == [nuevo]
+
+
+def test_acevin_pagina_sin_pdf_es_error():
+    from enolytics.ingesta import acevin
+    try:
+        acevin.buscar_informes_nuevos("<html>sin enlaces</html>")
+    except ValueError:
+        return
+    raise AssertionError("debería avisar de que la web ha cambiado")
+
+
+def test_comprobar_acevin_resultados():
+    fila, nuevos = ad.comprobar_acevin(buscar=lambda: [])
+    assert fila["resultado"] == "sin novedades" and nuevos == []
+    fila, nuevos = ad.comprobar_acevin(buscar=lambda: ["https://x/informe-2025.pdf"])
+    assert fila["resultado"] == "aviso" and "informe-2025" in fila["detalle"]
+    assert "acevin.py" in ad.texto_aviso(nuevos)
+
+    def falla():
+        raise ConnectionError("sin red")
+    fila, _ = ad.comprobar_acevin(buscar=falla)
+    assert fila["resultado"] == "no disponible"

@@ -13,6 +13,10 @@
 # El día 15 y no el 1 para no coincidir con la actualización de reseñas
 # (actualizar-corpus.yml), que también hace commit en main.
 #
+# Además revisa la página del Observatorio de las Rutas del Vino (ACEVIN): si aparece un PDF
+# que la plataforma no usa, abre un aviso («issue») en el repositorio, que GitHub manda por
+# correo. No descarga el informe: cada edición cambia de formato y una persona revisa las cifras.
+#
 # No necesita ninguna clave: la API de Dataestur y Google Trends son públicas.
 
 name: Actualizar datos oficiales y de mercado
@@ -31,6 +35,7 @@ on:
 
 permissions:
   contents: write        # necesario para hacer commit de los CSV actualizados
+  issues: write          # para abrir el aviso de informe nuevo de ACEVIN
 
 concurrency:
   group: actualizar-datos
@@ -66,7 +71,7 @@ jobs:
           if [ "${{ inputs.simular }}" = "true" ]; then
             python scripts/actualizar_datos.py --simular
           else
-            python scripts/actualizar_datos.py
+            python scripts/actualizar_datos.py --avisos "$RUNNER_TEMP/aviso_acevin.md"
           fi
 
       - name: Publicar los datos nuevos
@@ -110,6 +115,26 @@ jobs:
           fi
           echo "Push rechazado. Intentando colocar el commit encima de lo último…"
           git pull --rebase origin main && git push
+
+      - name: Avisar de informes nuevos de ACEVIN
+        # Solo si el guion encontró algo. Si ya hay un aviso abierto, no se abre otro: se añade
+        # un comentario con lo encontrado este mes.
+        if: inputs.simular != true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          aviso="$RUNNER_TEMP/aviso_acevin.md"
+          if [ ! -f "$aviso" ]; then
+            echo "ACEVIN: nada nuevo en el Observatorio."
+            exit 0
+          fi
+          titulo="ACEVIN ha publicado un informe nuevo"
+          abierto=$(gh issue list --state open --search "\"$titulo\" in:title" --json number --jq '.[0].number')
+          if [ -n "$abierto" ]; then
+            gh issue comment "$abierto" --body-file "$aviso"
+          else
+            gh issue create --title "$titulo" --body-file "$aviso"
+          fi
 
       - name: Avisar si algún conjunto falló
         if: steps.actualizar.outcome == 'failure'

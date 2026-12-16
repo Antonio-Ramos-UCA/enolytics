@@ -142,6 +142,9 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
     octubre de 2025). Buscarlo en el Observatorio de las Rutas del Vino, añadir su dirección a
     `enolytics/ingesta/acevin.py` y ejecutar `acevin.descargar_todo()`. A 16/12 aún no está
     en la web del Observatorio (el último es el de 2024).
+    ✅ Desde el 16/12, el día 15 de cada mes el flujo «Actualizar datos oficiales y de
+    mercado» revisa la página del Observatorio y, si hay un PDF nuevo, abre un aviso
+    («issue») en GitHub que llega por correo. No lo descarga: una persona revisa las cifras.
   - ✅ **Perfil del enoturista de ACEVIN** actualizado el 16/12 a la edición 2025-2026
     (1.477 encuestas de 19 Rutas; antes era la de 2023). Cada edición cambia el formato del
     PDF: para la siguiente (septiembre de 2027) añadir su dirección y sus patrones en

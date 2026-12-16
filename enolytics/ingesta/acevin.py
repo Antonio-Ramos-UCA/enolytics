@@ -52,6 +52,10 @@ INFORMES_DEMANDA = {
 ANIO_DEMANDA = max(INFORMES_DEMANDA)          # la edición que usa la plataforma
 INFORME_DEMANDA = INFORMES_DEMANDA[ANIO_DEMANDA]
 
+# Página del Observatorio donde ACEVIN cuelga todos sus informes. El guion mensual
+# (scripts/actualizar_datos.py) la revisa para avisar cuando aparece un PDF nuevo.
+PAGINA_OBSERVATORIO = "https://wineroutesofspain.com/observatorio-turistico-rve/"
+
 # La ruta objeto de estudio (para destacarla en el dashboard)
 RUTA_FOCO = "Marco de Jerez"
 
@@ -352,6 +356,53 @@ def descargar_demanda(verbose: bool = True, contenido: bytes | None = None) -> l
         for x in filas:
             print(f"      · {x['indicador']}: {x['valor']} {x['unidad']}")
     return filas
+
+
+# --------------------------------------------------------------------------- aviso
+def _carpeta(url: str) -> tuple[int, int] | None:
+    """Año y mes de subida que WordPress pone en la dirección: …/uploads/2026/09/… → (2026, 9)."""
+    m = re.search(r"/uploads/(\d{4})/(\d{2})/", url)
+    return (int(m.group(1)), int(m.group(2))) if m else None
+
+
+def informes_conocidos() -> set[str]:
+    """Los PDF que la plataforma ya usa (visitas, oferta e ingresos; perfil de la demanda)."""
+    return set(INFORMES.values()) | set(INFORMES_DEMANDA.values())
+
+
+def buscar_informes_nuevos(html: str | None = None) -> list[str]:
+    """PDF del Observatorio que no conocemos y que parecen nuevos.
+
+    Cuenta como nuevo un PDF que no está en `informes_conocidos()` y que, o bien se subió
+    después que el más reciente de los conocidos, o bien es un informe con un año en el nombre
+    posterior al último informe de visitas que tenemos. Puede dar algún falso aviso (una
+    infografía, por ejemplo): es solo un aviso, y una persona decide.
+    Lanza ValueError si la página no tiene ningún PDF (señal de que la web ha cambiado).
+    """
+    from urllib.parse import unquote, urljoin
+
+    if html is None:
+        r = requests.get(PAGINA_OBSERVATORIO, timeout=60,
+                         headers={"User-Agent": config.USER_AGENT})
+        r.raise_for_status()
+        html = r.text
+    enlaces = {urljoin(PAGINA_OBSERVATORIO, h)
+               for h in re.findall(r'href="([^"]+\.pdf)"', html, flags=re.I)}
+    if not enlaces:
+        raise ValueError("la página del Observatorio no tiene ningún PDF: ¿ha cambiado la web?")
+
+    conocidos = informes_conocidos()
+    ultima = max(c for c in map(_carpeta, conocidos) if c)
+    ultimo_anio = max(INFORMES)
+    nuevos = []
+    for url in sorted(enlaces - conocidos):
+        nombre = unquote(url.rsplit("/", 1)[-1]).lower()
+        anios = [int(a) for a in re.findall(r"20\d\d", nombre)]
+        subido_despues = (_carpeta(url) or (0, 0)) > ultima
+        informe_posterior = "informe" in nombre and anios and max(anios) > ultimo_anio
+        if subido_despues or informe_posterior:
+            nuevos.append(url)
+    return nuevos
 
 
 def descargar_todo(verbose: bool = True) -> None:
