@@ -15,6 +15,7 @@ Uso:
 from __future__ import annotations
 
 import io
+import time
 
 import pandas as pd
 import requests
@@ -37,6 +38,27 @@ CONJUNTOS_RELEVANTES = {
 }
 
 
+def _get_con_reintentos(url: str, params: dict, intentos: int = 4,
+                        espera: float = 15.0) -> requests.Response:
+    """GET con reintentos ante fallos pasajeros del servidor (5xx, cortes, tiempo agotado).
+
+    El 16/12/2026 una descarga recibió un «502 Bad Gateway» que a los pocos minutos ya no
+    estaba. Un error 4xx (petición mal formada) no se reintenta: repetirlo no lo arregla.
+    """
+    for i in range(intentos):
+        try:
+            r = requests.get(url, params=params, timeout=120)
+            if r.status_code < 500:
+                r.raise_for_status()
+                return r
+            error: Exception = requests.HTTPError(f"{r.status_code} del servidor en {url}")
+        except (requests.ConnectionError, requests.Timeout) as e:
+            error = e
+        if i < intentos - 1:
+            time.sleep(espera * (i + 1))
+    raise error
+
+
 def consultar(endpoint: str, provincia: str | None = None,
               desde_anio: int | None = None, hasta_anio: int | None = None,
               **extra) -> pd.DataFrame:
@@ -56,8 +78,7 @@ def consultar(endpoint: str, provincia: str | None = None,
     params.update(extra)
 
     url = f"{BASE_URL}/{endpoint.lstrip('/')}"
-    r = requests.get(url, params=params, timeout=60)
-    r.raise_for_status()
+    r = _get_con_reintentos(url, params)
 
     # ⚠️ El API NO siempre devuelve CSV: algunos conjuntos (PUERTOS_DL, AFILIACION_TURISMO_DL...)
     # responden con un fichero **Excel**. Se detecta por la firma del contenido ("PK", cabecera

@@ -121,8 +121,32 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
   Primera pasada en local: gasto hasta 06/2026 y satisfacción hasta 10/2026 (Dataestur había
   revisado de paso valores antiguos de satisfacción y el gasto provisional de 05/2026). Pruebas en
   `tests/test_actualizar_dataestur.py`. Límite conocido: si no hay meses nuevos, no recoge las
-  revisiones de meses antiguos. **Queda:** el resto de fuentes (ACEVIN, cruceros, vuelos, Trends,
-  oferta, precios…) y la fecha de cada dato a la vista en la app (puntos 1, 4 y 5).
+  revisiones de meses antiguos.
+
+  ✅ **Ampliado el 16/12 (tarde):** el guion pasa a llamarse `scripts/actualizar_datos.py` y el
+  proceso `.github/workflows/actualizar-datos.yml`. Ahora también actualiza **cruceros, vuelos**
+  (tráfico, asientos a Jerez/Sevilla/Málaga, búsquedas, reservas y resumen por mercado) y
+  **Google Trends** (opcional: si Google lo bloquea desde GitHub, queda «no disponible» sin hacer
+  fallar la pasada). Primera pasada: cruceros y tráfico hasta 10/2026, asientos hasta 01/2027,
+  búsquedas y reservas hasta 12/2026, Trends hasta 12/2026. De paso:
+  - **Dataestur cambió la tabla de puertos:** sin filtro ya solo da el total de España; ahora se
+    pide puerto a puerto (`cruceros.descargar_puertos`). La descarga a mano también estaba rota.
+  - **Reintentos** ante errores pasajeros del servidor de Dataestur (un 502 el mismo día).
+  - **Fecha de cada dato a la vista (puntos 1 y 4):** registro de fuentes en `enolytics/fuentes.py`
+    (qué es, quién lo publica, cómo se actualiza, retraso normal). Cada pestaña del análisis del
+    destino dice hasta cuándo llegan sus datos, y Metodología tiene la tabla completa con estado
+    🟢 al día · 🟡 revisar · 🔴 atrasada.
+
+  **Queda a mano (punto 5):**
+  - **ACEVIN** (sale 🟡): el informe de 2025 debería estar publicado (el de 2024 salió en
+    octubre de 2025). Buscarlo en el Observatorio de las Rutas del Vino, añadir su dirección a
+    `enolytics/ingesta/acevin.py` y ejecutar `acevin.descargar_todo()`.
+  - **Capturas de las webs de las bodegas, la Ruta y OpenStreetMap** (auditoría, accesibilidad,
+    sostenibilidad, catálogo, transporte): revisar cada 6 meses (la próxima, enero de 2027).
+    Al rehacerlas, poner la fecha nueva en `fecha_captura` de `enolytics/fuentes.py`.
+  - **Precios:** revisión anual del equipo (la próxima, julio de 2027).
+  - Que la app diga «hace falta revisar» a una persona concreta (correo o aviso), no solo en
+    Metodología.
 - [ ] **Caja para preguntar a Claude en la portada (Resumen)** (idea de Antonio del 15/12; sin
   empezar). El usuario escribe una pregunta y Claude responde con los datos de la plataforma.
   Antes de hacerla hay que decidir:

@@ -68,6 +68,7 @@ import plotly.express as px  # noqa: E402
 import plotly.graph_objects as go  # noqa: E402 (grafo de co-ocurrencias)
 
 from enolytics import config  # noqa: E402
+from enolytics import fuentes as fuentes_mod  # noqa: E402 (fecha y estado de cada dato)
 from enolytics.etl import resenas as etl_resenas  # noqa: E402
 from enolytics.nlp import analisis as nlp  # noqa: E402
 from enolytics.nlp import idioma as nlp_idioma  # noqa: E402 (solo nombres; no usa langdetect)
@@ -1568,12 +1569,43 @@ def recomendaciones_inteligencia(recs: list, inteligencia: str) -> None:
                    "**Resumen**.")
 
 
+# Fecha de cada dato (16/12/2026). Se cachea un día: el dato solo cambia al redesplegar, pero
+# el estado («al día», «atrasada») depende de la fecha de hoy y la app puede pasar días abierta.
+@st.cache_data(ttl=86400)
+def cargar_tabla_fuentes() -> pd.DataFrame:
+    return fuentes_mod.tabla_fuentes()
+
+
+MARCA_ESTADO = {"Al día": "🟢", "Revisar": "🟡", "Atrasada": "🔴", "Sin datos": "⚪"}
+
+
+def fechas_area(clave: str) -> None:
+    """Una línea con hasta cuándo llegan los datos de la pestaña, y aviso si alguno se ha quedado atrás."""
+    t = cargar_tabla_fuentes()
+    if t.empty:
+        return
+    t = t[t["areas"].map(lambda a: clave in a)]
+    if t.empty:
+        return
+    partes = [f"{r['Dato']}: {r['Datos hasta']}"
+              + ("" if r["Estado"] == "Al día" else f" {MARCA_ESTADO[r['Estado']]}")
+              for _, r in t.iterrows()]
+    texto = "📅 **Fecha de los datos** · " + " · ".join(partes)
+    leyenda = {"Revisar": "🟡 puede haber un dato más reciente",
+               "Atrasada": "🔴 la fuente ya publicó datos que faltan"}
+    presentes = [v for k, v in leyenda.items() if (t["Estado"] == k).any()]
+    if presentes:
+        texto += " · " + " · ".join(presentes) + ". Detalle en **Metodología**."
+    st.caption(texto)
+
+
 def cabecera_inteligencia(clave: str) -> None:
     """Muestra el objetivo de la inteligencia según la memoria + su categoría SEGITTUR."""
     info = config.OBJETIVOS_INTELIGENCIAS.get(clave)
     if not info:
         return
     st.markdown(info.get("descripcion", info["objetivo"]))
+    fechas_area(clave)
     # La categoría SEGITTUR y los indicadores previstos están en Metodología (evaluación
     # del 11/12/2026): en cada pestaña eran ruido para el gestor y enseñaban lo que aún
     # no se mide.
@@ -2042,6 +2074,32 @@ if rol == VISTA_GUIA:
     st.caption("Algunos indicadores previstos (empleo por bodega, consumos ambientales, "
                "precios de experiencias) se completarán con cuestionarios y fuentes adicionales, "
                "porque no existen en abierto.")
+
+    # Fecha y estado de cada fuente (16/12/2026): qué mes cubre cada dato, cómo se renueva y si
+    # se ha quedado atrás. Lo calcula enolytics/fuentes.py leyendo los propios ficheros.
+    _tf = cargar_tabla_fuentes()
+    if not _tf.empty:
+        with st.container(border=True):
+            st.markdown("**Fecha y estado de cada dato**")
+            st.caption("Hasta qué mes llega cada fuente y cómo se actualiza. **Al día** 🟢: el "
+                       "último dato es el más reciente que la fuente suele tener publicado. "
+                       "**Revisar** 🟡: puede haber un dato nuevo y hay que comprobarlo. "
+                       "**Atrasada** 🔴: la fuente ya habrá publicado datos que faltan. Cada "
+                       "fuente publica con su propio retraso (el gasto con tarjeta, unos seis "
+                       "meses; ACEVIN, un informe al año), así que «al día» no significa «de este "
+                       "mes».")
+            _v = _tf[["Dato", "Fuente", "Datos hasta", "Cómo se actualiza", "Estado"]].copy()
+            _v["Estado"] = _v["Estado"].map(lambda e: f"{MARCA_ESTADO.get(e, '')} {e}")
+            st.dataframe(_v, hide_index=True, use_container_width=True)
+            _ho = config.DATOS_PROCESADO / "historial_datos_oficiales.csv"
+            if _ho.exists():
+                try:
+                    _ult = pd.to_datetime(pd.read_csv(_ho)["fecha"]).max()
+                    st.caption(f"Última comprobación automática de las fuentes oficiales y de "
+                               f"mercado: **{_ult:%d/%m/%Y}**. Se repite el día 15 de cada mes; "
+                               "las reseñas, el día 1.")
+                except Exception:
+                    pass
 
     # Un dato que no es un indicador, sino sobre los indicadores: cuándo se actualizaron.
     # Sin esto, nada en la plataforma distingue un corpus de ayer de uno de hace un año.

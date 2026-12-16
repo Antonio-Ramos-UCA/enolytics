@@ -1,4 +1,4 @@
-"""Pruebas de la actualización de datos oficiales (scripts/actualizar_dataestur.py).
+"""Pruebas de la actualización de datos oficiales (scripts/actualizar_datos.py).
 
 No usan la red: comprueban las salvaguardas que deciden si una descarga se escribe o no.
 """
@@ -10,7 +10,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import pandas as pd  # noqa: E402
 
-import actualizar_dataestur as ad  # noqa: E402
+import actualizar_datos as ad  # noqa: E402
 
 
 def _serie(meses, extra_col=False):
@@ -84,3 +84,30 @@ def test_actualizar_conserva_el_fichero_si_la_descarga_falla(tmp_path):
     f = ad.actualizar(ad.Conjunto("prueba", ruta, roto), simular=False)
     assert f["resultado"] == "error" and "sin red" in f["detalle"]
     assert ruta.read_text() == antes
+
+
+# --------------------------------------------------------------------------- registro de fuentes
+from enolytics import fuentes  # noqa: E402
+
+
+def test_periodo_lee_fechas_y_anios():
+    assert fuentes.ultimo_periodo(pd.DataFrame({"fecha": ["2026-07-05", "2026-12-13"]})) == 202612
+    assert fuentes.ultimo_periodo(pd.DataFrame({"anio": [2023, 2024]})) == 202412
+    assert fuentes.texto_mes(202606) == "junio de 2026"
+
+
+def test_estado_segun_el_retraso_normal_de_cada_fuente():
+    f = fuentes.Fuente("x", "Dato", "Origen", "x.csv", "A mano", 3)
+    hoy = pd.Timestamp("2026-12-16")
+    assert fuentes.estado(f, 202609, hoy) == "Al día"      # 3 meses: lo normal
+    assert fuentes.estado(f, 202607, hoy) == "Revisar"     # 5 meses
+    assert fuentes.estado(f, 202601, hoy) == "Atrasada"    # 11 meses
+    assert fuentes.estado(f, None, hoy) == "Sin datos"
+
+
+def test_todas_las_fuentes_registradas_tienen_su_fichero():
+    from enolytics import config
+    faltan = [f.archivo for f in fuentes.FUENTES if not (config.DATOS_PROCESADO / f.archivo).exists()]
+    assert not faltan, faltan
+    t = fuentes.tabla_fuentes()
+    assert len(t) == len(fuentes.FUENTES) and not (t["Estado"] == "Sin datos").any()

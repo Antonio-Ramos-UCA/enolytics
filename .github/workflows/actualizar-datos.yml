@@ -1,17 +1,21 @@
-# Actualización mensual de los datos oficiales de Dataestur (SEGITTUR).
+# Actualización mensual de los datos oficiales y de mercado.
 #
-# Qué hace: el día 15 de cada mes ejecuta scripts/actualizar_dataestur.py, que descarga el gasto
-# con tarjeta, la satisfacción del visitante y los datos del INE (ocupación hotelera, viviendas
-# turísticas y turistas medidos por telefonía móvil). Solo escribe los conjuntos que traen meses
-# nuevos y superan las comprobaciones del guion. Si hay cambios, hace commit y Streamlit Cloud
-# redespliega la plataforma.
+# Qué hace: el día 15 de cada mes ejecuta scripts/actualizar_datos.py, que descarga de Dataestur
+# el gasto con tarjeta, la satisfacción del visitante, los datos del INE (ocupación hotelera,
+# viviendas turísticas y turistas medidos por telefonía móvil), los cruceristas de Cádiz y los
+# vuelos (Jerez, Sevilla y Málaga), y de Google Trends el interés de búsqueda. Solo escribe los
+# conjuntos que traen meses nuevos y superan las comprobaciones del guion. Si hay cambios, hace
+# commit y Streamlit Cloud redespliega la plataforma.
+#
+# Google Trends es opcional: Google bloquea a menudo las consultas desde servidores. Si falla,
+# queda como «no disponible» y no hace fallar la pasada.
 #
 # El día 15 y no el 1 para no coincidir con la actualización de reseñas
 # (actualizar-corpus.yml), que también hace commit en main.
 #
-# No necesita ninguna clave: la API de Dataestur es pública y gratuita.
+# No necesita ninguna clave: la API de Dataestur y Google Trends son públicas.
 
-name: Actualizar datos oficiales (Dataestur)
+name: Actualizar datos oficiales y de mercado
 
 on:
   schedule:
@@ -29,13 +33,13 @@ permissions:
   contents: write        # necesario para hacer commit de los CSV actualizados
 
 concurrency:
-  group: actualizar-dataestur
+  group: actualizar-datos
   cancel-in-progress: false
 
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
 
     steps:
       - name: Traer el repositorio
@@ -51,7 +55,7 @@ jobs:
         # una cadena que se ejecuta sola no debe estrenar versión mayor sin probarla.
         run: |
           python -m pip install --upgrade pip
-          pip install "pandas>=2.0,<3.0" requests openpyxl
+          pip install "pandas>=2.0,<3.0" requests openpyxl pytrends
 
       - name: Actualizar los datos
         id: actualizar
@@ -60,9 +64,9 @@ jobs:
         continue-on-error: true
         run: |
           if [ "${{ inputs.simular }}" = "true" ]; then
-            python scripts/actualizar_dataestur.py --simular
+            python scripts/actualizar_datos.py --simular
           else
-            python scripts/actualizar_dataestur.py
+            python scripts/actualizar_datos.py
           fi
 
       - name: Publicar los datos nuevos
@@ -70,7 +74,9 @@ jobs:
         run: |
           # Solo se publica si cambió algún dato. El historial cambia en cada pasada, pero sin
           # datos nuevos no merece un commit.
-          if [ -z "$(git status --porcelain datos/procesado/dataestur datos/procesado/demanda_ine)" ]; then
+          if [ -z "$(git status --porcelain datos/procesado/dataestur datos/procesado/demanda_ine \
+                                   datos/procesado/cruceros datos/procesado/conectividad_aerea \
+                                   datos/procesado/google_trends)" ]; then
             echo "Sin meses nuevos: no hay nada que publicar."
             exit 0
           fi
@@ -91,9 +97,10 @@ jobs:
           p.write_text("\n".join(lineas + [marca]) + "\n", encoding="utf-8")
           PY
 
-          git add datos/procesado/dataestur datos/procesado/demanda_ine \
+          git add datos/procesado/dataestur datos/procesado/demanda_ine datos/procesado/cruceros \
+                  datos/procesado/conectividad_aerea datos/procesado/google_trends \
                   datos/procesado/historial_datos_oficiales.csv requirements.txt
-          git commit -m "Actualizacion automatica de los datos oficiales (Dataestur)" \
+          git commit -m "Actualizacion automatica de los datos oficiales y de mercado" \
                      -m "Pasada del $(date -u +%d/%m/%Y). El detalle queda en historial_datos_oficiales.csv."
 
           # Si main cambió mientras tanto (otra actualización o un cambio a mano), se intenta

@@ -97,7 +97,8 @@ def resumen_mercados(busquedas: pd.DataFrame, reservas: pd.DataFrame) -> pd.Data
 PUERTAS = ("Sevilla", "Málaga")
 
 
-def descargar_capacidad_puertas(desde_anio: int = 2025, verbose: bool = True) -> pd.DataFrame:
+def descargar_capacidad_puertas(desde_anio: int = 2025, verbose: bool = True,
+                                guardar: bool = True) -> pd.DataFrame:
     """Asientos programados por país de origen hacia Sevilla y Málaga.
 
     Guarda `capacidad_puertas.csv` (ciudad, país, año, mes, asientos). Sirve para saber si un
@@ -117,7 +118,8 @@ def descargar_capacidad_puertas(desde_anio: int = 2025, verbose: bool = True) ->
     if not partes:
         return pd.DataFrame()
     out = pd.concat(partes, ignore_index=True)
-    out.to_csv(_destino() / "capacidad_puertas.csv", index=False)
+    if guardar:
+        out.to_csv(_destino() / "capacidad_puertas.csv", index=False)
     return out
 
 

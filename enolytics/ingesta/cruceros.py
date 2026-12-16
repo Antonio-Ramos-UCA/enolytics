@@ -30,17 +30,48 @@ from enolytics.ingesta import dataestur
 PUERTO = "BAHÍA DE CÁDIZ"
 ENDPOINT = "PUERTOS_DL"
 
+# Autoridades portuarias de Dataestur (parámetro «Autoridad portuaria» de PUERTOS_DL).
+# ⚠️ Desde finales de 2026 el API ya no devuelve el desglose por puerto si no se pide: sin
+# filtro da el total de España. Hay que preguntar puerto a puerto (comprobado el 16/12/2026).
+PUERTOS = ["A CORUÑA", "ALICANTE", "ALMERÍA", "AVILÉS", "BAHÍA DE ALGECIRAS", "BAHÍA DE CÁDIZ",
+           "BALEARES", "BARCELONA", "BILBAO", "CARTAGENA", "CASTELLÓN", "CEUTA",
+           "FERROL-SAN CIBRAO", "GIJÓN", "HUELVA", "LAS PALMAS", "MÁLAGA",
+           "MARÍN Y RÍA DE PONTEVEDRA", "MELILLA", "MOTRIL", "PASAIA", "SANTA CRUZ DE TENERIFE",
+           "SANTANDER", "SEVILLA", "TARRAGONA", "VALENCIA", "VIGO", "VILAGARCÍA"]
 
-def descargar(desde_anio: int = 2022, verbose: bool = True) -> dict[str, pd.DataFrame]:
-    """Descarga el tráfico de cruceros del puerto de la Bahía de Cádiz y el ranking nacional."""
-    df = dataestur.consultar(ENDPOINT, **{"desde (año)": desde_anio})
-    if df.empty:
-        raise RuntimeError("Dataestur no devolvió datos de PUERTOS_DL.")
 
+def descargar_puertos(desde_anio: int = 2022) -> pd.DataFrame:
+    """Tráfico mensual de todas las autoridades portuarias, pedido puerto a puerto."""
+    partes = []
+    for puerto in PUERTOS:
+        df = dataestur.consultar(ENDPOINT, **{"desde (año)": desde_anio,
+                                              "Autoridad portuaria": puerto})
+        if df.empty:
+            continue
+        if "AUT_PORTUARIA" not in df.columns:
+            df["AUT_PORTUARIA"] = puerto
+        partes.append(df)
+    if not partes:
+        return pd.DataFrame()
+    return pd.concat(partes, ignore_index=True)
+
+
+def procesar(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """De la tabla completa de PUERTOS_DL saca el puerto de Cádiz y el ranking nacional.
+
+    Separado de `descargar` para que `scripts/actualizar_datos.py` pueda revisar la descarga
+    antes de escribir nada.
+    """
+    df = df.copy()
     df["AUT_PORTUARIA"] = df["AUT_PORTUARIA"].astype(str).str.strip()
 
     # --- Puerto de la Bahía de Cádiz ---
     cad = df[df["AUT_PORTUARIA"].str.upper() == PUERTO].copy()
+    # Columnas que traía la versión anterior del API y que la app y el histórico conservan.
+    if "ANYOMES" not in cad.columns:
+        cad.insert(0, "ANYOMES", cad["AÑO"].astype(int) * 100 + cad["MES"].astype(int))
+    if "CCAA" not in cad.columns:
+        cad["CCAA"] = "Andalucía"
     cad["fecha"] = pd.to_datetime(
         cad["AÑO"].astype(int).astype(str) + "-" + cad["MES"].astype(int).astype(str).str.zfill(2) + "-01",
         errors="coerce")
@@ -57,6 +88,16 @@ def descargar(desde_anio: int = 2022, verbose: bool = True) -> dict[str, pd.Data
                .reset_index())
     ranking.insert(0, "anio", anio_ref)
     ranking.insert(0, "posicion", range(1, len(ranking) + 1))
+    return cad, ranking
+
+
+def descargar(desde_anio: int = 2022, verbose: bool = True) -> dict[str, pd.DataFrame]:
+    """Descarga el tráfico de cruceros del puerto de la Bahía de Cádiz y el ranking nacional."""
+    df = descargar_puertos(desde_anio)
+    if df.empty:
+        raise RuntimeError("Dataestur no devolvió datos de PUERTOS_DL.")
+    cad, ranking = procesar(df)
+    anio_ref = int(ranking["anio"].iloc[0])
 
     config.asegurar_directorios()
     destino = config.DATOS_PROCESADO / "cruceros"

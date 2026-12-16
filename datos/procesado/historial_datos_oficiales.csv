@@ -5,3 +5,17 @@ fecha,conjunto,ultimo_mes_antes,filas_antes,ultimo_mes_despues,filas_despues,res
 2026-12-16,viviendas_turisticas.csv,202605,117,202605,117,sin novedades,
 2026-12-16,turismo_receptor.csv,202512,12576,202512,12576,sin novedades,
 2026-12-16,turismo_interno.csv,202608,95714,202608,95714,sin novedades,
+2026-12-16,GASTO_TPV_DESTINO_PROV_MES_HISTORICO_DL.csv,202606,120,202606,120,sin novedades,
+2026-12-16,IND_SATISFACCION_PERCEPCION_DL_Andalucia.csv,202610,4048,202610,4048,sin novedades,
+2026-12-16,eoh_puntos.csv,202610,846,202610,846,sin novedades,
+2026-12-16,viviendas_turisticas.csv,202605,117,202605,117,sin novedades,
+2026-12-16,turismo_receptor.csv,202512,12576,202512,12576,error,no se pudo descargar: 502 Server Error: Bad Gateway for url: https://www.dataestur.es/API-SEGITTUR-v2/TURISMO_RECEPTOR_MUN_PAIS_DL?desde+%28a%C3%B1o%29=2019&Provincia=Sevilla
+2026-12-16,turismo_interno.csv,202608,95714,202608,95714,sin novedades,
+2026-12-16,cruceros_cadiz.csv,202605,53,202610,58,actualizado,de 05/2026 a 10/2026
+2026-12-16,trafico.csv,202605,266,202610,313,actualizado,de 05/2026 a 10/2026
+2026-12-16,capacidad.csv,202608,294,202701,327,actualizado,de 08/2026 a 01/2027
+2026-12-16,capacidad_puertas.csv,202701,1493,202701,1493,sin novedades,
+2026-12-16,busquedas.csv,202608,5403,202612,5901,actualizado,de 08/2026 a 12/2026
+2026-12-16,reservas.csv,202608,2635,202612,2646,actualizado,de 08/2026 a 12/2026
+2026-12-16,interes_temporal.csv,202607,262,202612,262,actualizado,de 07/2026 a 12/2026
+2026-12-16,turismo_receptor.csv,202512,12576,202512,12576,sin novedades,

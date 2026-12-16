@@ -1,20 +1,30 @@
-"""Actualiza los datos oficiales que llegan por la API de Dataestur (SEGITTUR).
+"""Actualiza los datos oficiales y de mercado que se pueden descargar sin intervención humana.
 
 Para qué
 --------
-El dashboard lee CSV de `datos/procesado/`; no consulta las fuentes en vivo. Las reseñas se
-renuevan solas cada mes, pero los datos oficiales se descargaron a mano en julio y diciembre de
-2026 y se quedaban viejos. Este guion los renueva. Lo ejecuta el cron mensual
-`.github/workflows/actualizar-dataestur.yml`, y se puede lanzar a mano.
+El dashboard lee CSV de `datos/procesado/`; no consulta las fuentes en vivo. Las reseñas tienen
+su propio proceso (`actualizar_corpus.py`, el día 1). Este guion renueva el resto de fuentes que
+se pueden bajar solas. Lo ejecuta el cron mensual `.github/workflows/actualizar-datos.yml` (día
+15), y se puede lanzar a mano.
 
-Conjuntos que actualiza (todos por la API pública y gratuita de Dataestur, sin clave):
+Conjuntos que actualiza:
 
-    dataestur/GASTO_TPV_DESTINO_PROV_MES_HISTORICO_DL.csv   gasto con tarjeta en Cádiz
-    dataestur/IND_SATISFACCION_PERCEPCION_DL_Andalucia.csv  satisfacción y percepción
-    demanda_ine/eoh_puntos.csv                              ocupación hotelera (INE)
-    demanda_ine/viviendas_turisticas.csv                    viviendas turísticas (INE)
-    demanda_ine/turismo_receptor.csv                        turistas extranjeros (telefonía)
-    demanda_ine/turismo_interno.csv                         turistas residentes (telefonía)
+    Dataestur e INE (API pública y gratuita, sin clave)
+      dataestur/GASTO_TPV_DESTINO_PROV_MES_HISTORICO_DL.csv   gasto con tarjeta en Cádiz
+      dataestur/IND_SATISFACCION_PERCEPCION_DL_Andalucia.csv  satisfacción y percepción
+      demanda_ine/eoh_puntos.csv                              ocupación hotelera
+      demanda_ine/viviendas_turisticas.csv                    viviendas turísticas
+      demanda_ine/turismo_receptor.csv                        turistas extranjeros (telefonía)
+      demanda_ine/turismo_interno.csv                         turistas residentes (telefonía)
+      cruceros/cruceros_cadiz.csv  (+ ranking_puertos.csv)    cruceristas del puerto de Cádiz
+      conectividad_aerea/trafico, capacidad, busquedas, reservas, capacidad_puertas
+                                   (+ mercados.csv)           vuelos a Jerez, Sevilla y Málaga
+    Google Trends (opcional: Google bloquea a menudo las consultas automáticas)
+      google_trends/interes_temporal.csv  (+ interes_regiones.csv)
+
+Lo que **no** está aquí, a propósito (ver `enolytics/fuentes.py`): el informe anual de ACEVIN
+(un PDF con una dirección nueva cada año), los precios (los revisa una persona) y las capturas de
+las webs de las bodegas, la Ruta y OpenStreetMap (cambian poco y conviene revisarlas a mano).
 
 Cómo decide
 -----------
@@ -22,10 +32,13 @@ Por cada conjunto descarga la serie desde el mismo año en que empieza la que ya
 compara con ella. Solo escribe si la descarga trae **meses más recientes** y pasa tres
 comprobaciones; si no, deja el fichero como estaba:
 
-  · no viene vacía y trae todas las columnas que ya teníamos (si Dataestur cambia el formato,
+  · no viene vacía y trae todas las columnas que ya teníamos (si la fuente cambia el formato,
     la app se rompería al leerla);
   · su último mes no es anterior al nuestro (una descarga a medias no puede «retroceder»);
   · no tiene muchas menos filas que la nuestra (más de un 10 % menos indica un corte).
+
+Los ficheros que se calculan a partir de otro (ranking de puertos, resumen por mercado emisor,
+interés por comunidad) se rehacen solo cuando su fichero de origen se ha actualizado.
 
 `turismo_interno` trae toda España (~900.000 filas por año), así que no se baja entera: se
 vuelven a pedir el año anterior al último que tenemos y los siguientes, y se conservan los
@@ -33,12 +46,13 @@ años anteriores tal como estaban.
 
 Cada pasada real deja una línea por conjunto en `datos/procesado/historial_datos_oficiales.csv`.
 Si algún conjunto falla, el guion termina con código 1 para que GitHub avise, pero los que sí
-se actualizaron quedan escritos.
+se actualizaron quedan escritos. Un conjunto opcional (Google Trends) que falla queda como «no
+disponible» y no cuenta como error.
 
 Uso
 ---
-    python3 scripts/actualizar_dataestur.py             # descarga y actualiza
-    python3 scripts/actualizar_dataestur.py --simular   # mira qué cambiaría, sin escribir nada
+    python3 scripts/actualizar_datos.py             # descarga y actualiza
+    python3 scripts/actualizar_datos.py --simular   # mira qué cambiaría, sin escribir nada
 """
 from __future__ import annotations
 
@@ -54,7 +68,8 @@ sys.path.insert(0, str(RAIZ))
 import pandas as pd  # noqa: E402
 
 from enolytics import config  # noqa: E402
-from enolytics.ingesta import dataestur, demanda_ine  # noqa: E402
+from enolytics.fuentes import periodo, ultimo_periodo  # noqa: E402,F401  (periodo: lo usan las pruebas)
+from enolytics.ingesta import conectividad_aerea, cruceros, dataestur, demanda_ine  # noqa: E402
 
 HISTORIAL = config.DATOS_PROCESADO / "historial_datos_oficiales.csv"
 
@@ -64,21 +79,6 @@ TOLERANCIA_FILAS = 0.90
 
 
 # --------------------------------------------------------------------------- utilidades
-def periodo(df: pd.DataFrame) -> pd.Series:
-    """Año y mes de cada fila como un entero AAAAMM, sea cual sea el formato del conjunto."""
-    if "ANYOMES" in df.columns:
-        return pd.to_numeric(df["ANYOMES"], errors="coerce")
-    return (pd.to_numeric(df["AÑO"], errors="coerce") * 100
-            + pd.to_numeric(df["MES"], errors="coerce"))
-
-
-def ultimo_periodo(df: pd.DataFrame) -> int | None:
-    if df is None or df.empty:
-        return None
-    p = periodo(df).max()
-    return None if pd.isna(p) else int(p)
-
-
 def primer_anio(df: pd.DataFrame, por_defecto: int) -> int:
     """Año en que empieza la serie que ya tenemos, para pedir el mismo tramo."""
     if df is None or df.empty:
@@ -119,30 +119,36 @@ def leer(ruta: Path) -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------- descargas
-def _gasto(viejo: pd.DataFrame) -> pd.DataFrame:
+# Algunas descargas traen más de lo que se guarda en su fichero (PUERTOS_DL trae todos los
+# puertos de España). Se guarda aquí lo descargado para rehacer después el fichero derivado
+# sin pedirlo dos veces.
+_DESCARGADO: dict[str, pd.DataFrame] = {}
+
+
+def _gasto(viejo):
     return dataestur.consultar("GASTO_TPV_DESTINO_PROV_MES_HISTORICO_DL", provincia="Cádiz",
                                desde_anio=primer_anio(viejo, 2024))
 
 
-def _satisfaccion(viejo: pd.DataFrame) -> pd.DataFrame:
+def _satisfaccion(viejo):
     df = dataestur.consultar("IND_SATISFACCION_PERCEPCION_DL")
     df = df[df["CCAA"].astype(str).str.strip() == "Andalucía"]
     return df[df["AÑO"] >= primer_anio(viejo, 2023)].reset_index(drop=True)
 
 
-def _eoh(viejo: pd.DataFrame) -> pd.DataFrame:
+def _eoh(viejo):
     return demanda_ine.descargar_eoh(primer_anio(viejo, 2019))
 
 
-def _viviendas(viejo: pd.DataFrame) -> pd.DataFrame:
+def _viviendas(viejo):
     return demanda_ine.descargar_viviendas(primer_anio(viejo, 2020))
 
 
-def _receptor(viejo: pd.DataFrame) -> pd.DataFrame:
+def _receptor(viejo):
     return demanda_ine.descargar_receptor(primer_anio(viejo, 2019))
 
 
-def _interno(viejo: pd.DataFrame) -> pd.DataFrame:
+def _interno(viejo):
     """Solo se vuelve a pedir desde el año anterior al último que tenemos (ver cabecera)."""
     hoy = pd.Timestamp.today().year
     if viejo.empty:
@@ -154,14 +160,59 @@ def _interno(viejo: pd.DataFrame) -> pd.DataFrame:
     return pd.concat([viejo[viejo["AÑO"] < desde], reciente], ignore_index=True)
 
 
+def _cruceros(viejo):
+    df = cruceros.descargar_puertos(primer_anio(viejo, 2022))
+    if df.empty:
+        return df
+    cad, ranking = cruceros.procesar(df)
+    _DESCARGADO["ranking_puertos"] = ranking
+    return cad
+
+
+def _ranking_puertos(_nuevo):
+    ranking = _DESCARGADO.get("ranking_puertos")
+    if ranking is not None and not ranking.empty:
+        ranking.to_csv(config.DATOS_PROCESADO / "cruceros" / "ranking_puertos.csv", index=False)
+
+
+def _vuelos(clave: str, por_defecto: int = 2023):
+    return lambda viejo: conectividad_aerea.descargar_conjunto(clave, primer_anio(viejo, por_defecto))
+
+
+def _puertas(viejo):
+    return conectividad_aerea.descargar_capacidad_puertas(primer_anio(viejo, 2025), verbose=False,
+                                                          guardar=False)
+
+
+def _trends(_viejo):
+    # pytrends es una dependencia aparte: se importa solo aquí para que el resto del guion
+    # funcione aunque no esté instalada.
+    from enolytics.ingesta import google_trends
+    return google_trends.descargar_interes_temporal()
+
+
+def _trends_regiones(_nuevo):
+    from enolytics.ingesta import google_trends
+    try:
+        reg = google_trends.descargar_interes_regiones()
+    except Exception as e:  # pragma: no cover - depende de Google
+        print(f"     (no se pudo rehacer el interés por comunidad: {e})")
+        return
+    if not reg.empty:
+        reg.to_csv(config.DATOS_PROCESADO / "google_trends" / "interes_regiones.csv", index=False)
+
+
 @dataclass
 class Conjunto:
     nombre: str
     ruta: Path
     descargar: Callable[[pd.DataFrame], pd.DataFrame]
+    derivado: Callable[[pd.DataFrame], None] | None = None   # se ejecuta tras actualizar
+    opcional: bool = False                                    # si falla, no cuenta como error
 
 
 P = config.DATOS_PROCESADO
+CA = P / "conectividad_aerea"
 CONJUNTOS = [
     Conjunto("Gasto con tarjeta (Cádiz)",
              P / "dataestur" / "GASTO_TPV_DESTINO_PROV_MES_HISTORICO_DL.csv", _gasto),
@@ -171,7 +222,23 @@ CONJUNTOS = [
     Conjunto("Viviendas turísticas (INE)", P / "demanda_ine" / "viviendas_turisticas.csv", _viviendas),
     Conjunto("Turistas extranjeros (telefonía)", P / "demanda_ine" / "turismo_receptor.csv", _receptor),
     Conjunto("Turistas residentes (telefonía)", P / "demanda_ine" / "turismo_interno.csv", _interno),
+    Conjunto("Cruceristas (puerto de Cádiz)", P / "cruceros" / "cruceros_cadiz.csv", _cruceros,
+             derivado=_ranking_puertos),
+    Conjunto("Pasajeros aeropuerto de Jerez", CA / "trafico.csv", _vuelos("trafico")),
+    Conjunto("Asientos programados a Jerez", CA / "capacidad.csv", _vuelos("capacidad")),
+    Conjunto("Asientos a Sevilla y Málaga", CA / "capacidad_puertas.csv", _puertas),
+    Conjunto("Búsquedas de vuelos a Jerez", CA / "busquedas.csv", _vuelos("busquedas")),
+    Conjunto("Reservas de vuelos a Jerez", CA / "reservas.csv", _vuelos("reservas")),
+    Conjunto("Google Trends", P / "google_trends" / "interes_temporal.csv", _trends,
+             derivado=_trends_regiones, opcional=True),
 ]
+
+
+def rehacer_mercados() -> None:
+    """Resumen por mercado emisor: se calcula con búsquedas y reservas ya guardadas."""
+    m = conectividad_aerea.resumen_mercados(leer(CA / "busquedas.csv"), leer(CA / "reservas.csv"))
+    if not m.empty:
+        m.to_csv(CA / "mercados.csv", index=False)
 
 
 # --------------------------------------------------------------------------- pasada
@@ -184,14 +251,15 @@ def actualizar(conjunto: Conjunto, simular: bool) -> dict:
     fila = {"conjunto": conjunto.ruta.name, "ultimo_mes_antes": ultimo_periodo(viejo),
             "filas_antes": len(viejo), "ultimo_mes_despues": ultimo_periodo(viejo),
             "filas_despues": len(viejo)}
+    fallo = "no disponible" if conjunto.opcional else "error"
     try:
         nuevo = conjunto.descargar(viejo)
     except Exception as e:  # pragma: no cover - depende de la red
-        return {**fila, "resultado": "error", "detalle": f"no se pudo descargar: {e}"}
+        return {**fila, "resultado": fallo, "detalle": f"no se pudo descargar: {e}"[:300]}
 
     motivo = validar(viejo, nuevo)
     if motivo:
-        return {**fila, "resultado": "error", "detalle": motivo}
+        return {**fila, "resultado": fallo, "detalle": motivo}
 
     u_viejo, u_nuevo = ultimo_periodo(viejo), ultimo_periodo(nuevo)
     if u_viejo is not None and u_nuevo <= u_viejo:
@@ -203,23 +271,37 @@ def actualizar(conjunto: Conjunto, simular: bool) -> dict:
     if not simular:
         conjunto.ruta.parent.mkdir(parents=True, exist_ok=True)
         ordenar_columnas(viejo, nuevo).to_csv(conjunto.ruta, index=False)
+        if conjunto.derivado:
+            conjunto.derivado(nuevo)
     return fila
+
+
+MARCAS = {"actualizado": "✓", "simulado": "→", "sin novedades": "=", "error": "⚠️",
+          "no disponible": "·"}
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--simular", action="store_true", help="mira qué cambiaría, sin escribir")
+    ap.add_argument("--solo", help="actualiza solo los conjuntos cuyo nombre contenga este texto")
     args = ap.parse_args(argv)
 
-    print("Datos oficiales de Dataestur" + (" · SIMULACIÓN, no se escribe nada" if args.simular else ""))
+    print("Datos oficiales y de mercado" + (" · SIMULACIÓN, no se escribe nada" if args.simular else ""))
+    elegidos = [c for c in CONJUNTOS if not args.solo or args.solo.lower() in c.nombre.lower()]
     filas = []
-    for c in CONJUNTOS:
+    for c in elegidos:
         print(f"  … {c.nombre}", flush=True)
         f = actualizar(c, args.simular)
         filas.append(f)
-        marca = {"actualizado": "✓", "simulado": "→", "sin novedades": "=", "error": "⚠️"}[f["resultado"]]
-        print(f"  {marca} {c.nombre:34} {_mes(f['ultimo_mes_antes'])} → {_mes(f['ultimo_mes_despues'])}"
-              f"  {f['resultado']}{' · ' + f['detalle'] if f['detalle'] else ''}")
+        print(f"  {MARCAS[f['resultado']]} {c.nombre:34} {_mes(f['ultimo_mes_antes'])} → "
+              f"{_mes(f['ultimo_mes_despues'])}  {f['resultado']}"
+              f"{' · ' + f['detalle'] if f['detalle'] else ''}")
+
+    vuelos = {"busquedas.csv", "reservas.csv"}
+    if not args.simular and any(f["conjunto"] in vuelos and f["resultado"] == "actualizado"
+                                for f in filas):
+        rehacer_mercados()
+        print("  ✓ Resumen por mercado emisor (mercados.csv) recalculado")
 
     if not args.simular:
         hist = pd.DataFrame(filas)
@@ -230,7 +312,8 @@ def main(argv: list[str] | None = None) -> int:
 
     n_act = sum(f["resultado"] in ("actualizado", "simulado") for f in filas)
     n_err = sum(f["resultado"] == "error" for f in filas)
-    print(f"\n{n_act} conjunto(s) con meses nuevos · {n_err} con error.")
+    n_nd = sum(f["resultado"] == "no disponible" for f in filas)
+    print(f"\n{n_act} conjunto(s) con meses nuevos · {n_err} con error · {n_nd} no disponible(s).")
     return 1 if n_err else 0
 
 
