@@ -4,7 +4,8 @@
 > poder continuar desde cualquier ordenador (este proyecto está en Dropbox y se
 > sincroniza). Si retomas con Claude en otro equipo, pásale este archivo primero.
 >
-> **Última actualización:** 2026-12-16, iMac (sesión en curso): **todos los datos automáticos se
+> **Última actualización:** 2026-12-21, iMac: mapa de la app y **caso de uso de enoturismo de
+> SEGITTUR (Jerez fue destino piloto)**. Leer el bloque «ESTADO A 21/12/2026». Antes, 2026-12-16, iMac: **todos los datos automáticos se
 > actualizan solos** (día 15), fecha de cada dato en la app, perfil de ACEVIN 2025-2026 y aviso de
 > informes nuevos de ACEVIN. Leer el bloque «ESTADO A 16/12/2026». Antes, 2026-12-15, cierre en el iMac: revisión de otra plataforma del
 > sector y nuevas tareas en pendientes; sin cambios en la app. Leer el bloque «ESTADO AL CERRAR EL
@@ -240,7 +241,35 @@ streamlit, pandas, sklearn, plotly, matplotlib, requests, bs4.
 
    Las fases C y D se hablan antes con Paula. Detalle en las sesiones del 03/12 y el 04/12.
 
-## ═══ 👉 ESTADO A 16/12/2026 (iMac, sesión en curso) — LEER PRIMERO ═══
+## ═══ 👉 ESTADO A 21/12/2026 (iMac) — LEER PRIMERO ═══
+
+**Todo subido a GitHub.** Comprobar al empezar: `git log --oneline -3`. Último commit de contenido:
+`d7734e0`. La app no ha cambiado desde el 16/12 (último cambio de código: `3674d84`). El bloque
+del 16/12 sigue vigente.
+
+**Hecho (16/12 por la tarde y 21/12):**
+- **Mapa de la app**: pizarra privada en claude.ai (artefacto «Mapa de la app ENOLYTICS»,
+  enlace en la conversación) y copia en PDF en `docs/mapa_app_enolytics.pdf` (en git). Cada vista
+  con su color; fuentes en verde (automáticas) y amarillo (a mano). **A Antonio no le gustan los
+  iconos/emojis**: se quitaron. Si se cambia la pizarra, el PDF hay que rehacerlo (se genera con un
+  HTML propio y Chrome sin ventana; la pizarra solo exporta PNG).
+- **Comparación con el prototipo v3 de Paula** repasada (en `ANALISIS PROTOTIPO V3/`, fuera de
+  git). Siguiente a integrar: temas de las reseñas.
+- **Caso de uso de enoturismo de SEGITTUR** (Plataforma Inteligente de Destinos): «modelo digital
+  de enoturismo en España y su testeo en dos destinos», **Jerez de la Frontera y Logroño**. Solo
+  está publicado el diagnóstico (estado del arte, 2023), que **respalda a ENOLYTICS**: no hay
+  cuadros de mando de enoturismo, los informes llegan con 4-6 meses de retraso, no usan escucha
+  activa, intención de viaje ni flujos, y el sector ve limitados los datos de ACEVIN. Resumen en
+  `docs/caso_uso_enoturismo_segittur.md`; los PDF en `docs/caso_uso_enoturismo_segittur/`, **fuera
+  de git** (en `.gitignore`). Nueva tarea en pendientes: pedir a SEGITTUR o al Ayuntamiento el
+  modelo de medición (E5), los resultados en Jerez (E6) y el cuadro de mando (E7).
+
+**Sigue en el aire:** los borradores de Gmail para José Luis (primer paso) y para ACEVIN (en
+espera); el RGPD de `resenas.csv`.
+
+**Siguiente:** temas concretos de las reseñas (bloque 5), salvo que Antonio elija otra cosa.
+
+## ═══ ESTADO A 16/12/2026 (iMac) ═══
 
 **Todo subido a GitHub.** Comprobar al empezar: `git log --oneline -5`. Commits del día:
 `beda515` (Dataestur e INE solos), `ca0c377` (cruceros, vuelos, Trends y fecha de cada dato),
