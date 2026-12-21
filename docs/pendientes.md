@@ -99,6 +99,16 @@ seguimiento de actuaciones; el destino ve datos agregados y la bodega, su ficha 
   Marco de Jerez o a ACEVIN las respuestas del Marco (sin datos personales: sin correos del
   sorteo) para tener el perfil del visitante de Jerez en lugar de la referencia nacional, y
   contrastar sus notas de 0 a 10 con los temas de las reseñas.
+- [ ] **Pedir los resultados del caso de uso de enoturismo de SEGITTUR** (petición de Antonio del
+  21/12). La Plataforma Inteligente de Destinos de SEGITTUR tiene un caso de uso de enoturismo que
+  se probó en **Jerez de la Frontera** y Logroño. Solo está publicado el diagnóstico (estado del
+  arte de 2023, que respalda el planteamiento de ENOLYTICS: no hay cuadros de mando de enoturismo
+  ni datos actualizados, de escucha activa o de intención de viaje). Pedir a SEGITTUR o al
+  Ayuntamiento de Jerez el **modelo de medición** (E5), los **resultados de la validación en
+  Jerez** (E6) y el **cuadro de mando** (E7), para alinear nuestros indicadores con el modelo
+  oficial. Ver si hay sitio en el grupo de trabajo de Enoturismo Inteligente (creado en julio de
+  2025, incluye universidades). Resumen y documentos en `docs/caso_uso_enoturismo_segittur.md` y
+  `docs/caso_uso_enoturismo_segittur/`.
 - [ ] **Actualizar todos los datos de la plataforma** (petición de Antonio del 15/12). Hoy solo las
   **reseñas** se actualizan solas (`.github/workflows/actualizar-corpus.yml`, el día 1 de cada mes).
   El resto se descargó a mano en su día y se queda viejo: INE (hoteles, viviendas, telefonía),
