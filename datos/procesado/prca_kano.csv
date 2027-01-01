@@ -1,12 +1,12 @@
 ambito,atributo,beta_penalty,beta_reward,p_penalty,p_reward,importancia,lambda_kano,kano,lambda_ordinal,perfil,perfil_pos,desempeno,menciones
-Marco de Jerez,Visita y experiencia,-1.3169,0.2613,0.0,0.0,0.2024,-0.6688,Básico,-0.4513,Deleitador,0.8108,4.247,5314
-Marco de Jerez,Precio y valor,-1.0299,0.0297,0.0,0.3042,0.1553,-0.9439,Básico,-0.7805,Higiénico,0.0,3.791,855
-Marco de Jerez,Organización y reserva,-0.8975,0.1465,0.0,0.0019,0.1371,-0.7193,Básico,-0.587,Deleitador,0.662,3.535,382
-Marco de Jerez,Instalaciones,-0.8836,0.1218,0.0,0.0,0.1344,-0.7578,Básico,-0.586,Mixto,0.5487,4.244,4218
-Marco de Jerez,Personal y trato,-0.8725,0.1707,0.0,0.0,0.134,-0.6727,Básico,-0.1987,Deleitador,0.7993,4.335,2874
-Marco de Jerez,Vino y cata,-0.5649,0.1392,0.0,0.0,0.0877,-0.6046,Básico,-0.4861,Deleitador,1.0,4.133,4787
-Marco de Jerez,Gastronomía y restauración,-0.5227,0.0541,0.0,0.0624,0.0792,-0.8126,Básico,-0.8651,Mixto,0.3872,3.887,841
-Marco de Jerez,Entorno y viñedo,-0.4562,0.0839,0.0176,0.0822,0.0699,-0.6893,Básico,-0.5046,Deleitador,0.7505,4.309,233
+Marco de Jerez,Visita y experiencia,-1.318,0.2623,0.0,0.0,0.2024,-0.668,Básico,-0.4501,Deleitador,0.8134,4.249,5382
+Marco de Jerez,Precio y valor,-1.0288,0.0281,0.0,0.3263,0.155,-0.9467,Básico,-0.7773,Higiénico,0.0,3.796,862
+Marco de Jerez,Organización y reserva,-0.8888,0.1442,0.0,0.002,0.1356,-0.7208,Básico,-0.5981,Mixto,0.6593,3.54,387
+Marco de Jerez,Instalaciones,-0.8736,0.122,0.0,0.0,0.1328,-0.755,Básico,-0.5778,Mixto,0.5595,4.247,4265
+Marco de Jerez,Personal y trato,-0.8607,0.169,0.0,0.0,0.1321,-0.6718,Básico,-0.1902,Deleitador,0.8022,4.338,2911
+Marco de Jerez,Vino y cata,-0.5674,0.14,0.0,0.0,0.088,-0.6041,Básico,-0.4769,Deleitador,1.0,4.134,4839
+Marco de Jerez,Gastronomía y restauración,-0.5642,0.0567,0.0,0.0489,0.0854,-0.8173,Básico,-0.8917,Mixto,0.3777,3.881,851
+Marco de Jerez,Entorno y viñedo,-0.4476,0.0891,0.0192,0.0616,0.0687,-0.6681,Básico,-0.4755,Deleitador,0.8132,4.309,238
 Bodegas Barbadillo,Entorno y viñedo,-47.6726,0.5234,0.1225,0.2237,0.869,-0.9783,Básico,-0.9619,Higiénico,0.0,4.461,8
 Bodegas Barbadillo,Precio y valor,-1.7198,0.2185,0.0,0.0591,0.0316,-0.7745,Básico,-0.6689,Mixto,0.3555,3.692,53
 Bodegas Barbadillo,Instalaciones,-1.6475,0.1178,0.0,0.0663,0.0301,-0.8665,Básico,-0.8331,Higiénico,0.195,4.293,286
@@ -14,95 +14,102 @@ Bodegas Barbadillo,Organización y reserva,-1.6477,0.1373,0.0,0.5991,0.0301,-0.8
 Bodegas Barbadillo,Vino y cata,-0.7554,0.0755,0.0,0.2618,0.0138,-0.8182,Básico,-0.9213,Higiénico,0.2793,4.141,330
 Bodegas Barbadillo,Personal y trato,-0.7039,0.1478,0.0148,0.0172,0.0131,-0.653,Básico,0.2722,Mixto,0.5677,4.477,222
 Bodegas Barbadillo,Visita y experiencia,-0.6157,0.2606,0.0051,0.0016,0.0122,-0.4052,Básico,-0.3598,Deleitador,1.0,4.335,403
-Bodegas Barón,Personal y trato,-2.8547,0.095,0.0,0.0456,0.4654,-0.9356,Básico,,Higiénico,0.0,4.468,71
-Bodegas Barón,Visita y experiencia,-1.7538,0.0909,0.0,0.0745,0.2862,-0.9015,Básico,,Higiénico,0.0582,4.471,123
-Bodegas Barón,Gastronomía y restauración,1.3619,-0.0773,0.0017,0.5074,0.2223,-0.8926,Básico,,Higiénico,0.0735,3.93,10
-Bodegas Barón,Vino y cata,0.1071,0.0145,0.5575,0.7838,0.0176,-0.7609,Básico,,Higiénico,0.2984,4.336,130
-Bodegas Barón,Instalaciones,-0.0471,0.0227,0.7812,0.6397,0.0085,-0.3502,Básico,,Deleitador,1.0,4.309,108
-Bodegas Cayetano Del Pino,Visita y experiencia,-2.1293,0.0978,0.0,0.4256,0.4233,-0.9122,Básico,,Higiénico,0.192,4.209,108
-Bodegas Cayetano Del Pino,Precio y valor,-1.5462,0.0582,0.0,0.7681,0.3072,-0.9275,Básico,,Higiénico,0.1276,3.516,15
-Bodegas Cayetano Del Pino,Vino y cata,-0.7333,-0.1193,0.01,0.4833,0.1475,-0.7202,Básico,,Deleitador,1.0,4.144,131
-Bodegas Cayetano Del Pino,Personal y trato,0.5341,0.0115,0.1934,0.9131,0.1061,-0.9578,Básico,,Higiénico,0.0,4.348,68
-Bodegas Cayetano Del Pino,Instalaciones,-0.08,-0.0035,0.8064,0.9748,0.0159,-0.9167,Básico,,Higiénico,0.1729,4.222,89
+Bodegas Barón,Personal y trato,-2.8548,0.0936,0.0,0.0434,0.4655,-0.9365,Básico,,Higiénico,0.0,4.473,73
+Bodegas Barón,Visita y experiencia,-1.753,0.0908,0.0,0.071,0.2861,-0.9015,Básico,,Higiénico,0.0594,4.475,126
+Bodegas Barón,Gastronomía y restauración,1.3605,-0.0772,0.0016,0.5036,0.2221,-0.8926,Básico,,Higiénico,0.0745,3.93,10
+Bodegas Barón,Vino y cata,0.108,0.0163,0.5497,0.7517,0.0178,-0.738,Básico,,Higiénico,0.3367,4.338,131
+Bodegas Barón,Instalaciones,-0.0472,0.0229,0.7786,0.6286,0.0086,-0.3469,Básico,,Deleitador,1.0,4.309,108
+Bodegas Cayetano Del Pino,Visita y experiencia,-2.132,0.0926,0.0,0.4264,0.4231,-0.9168,Básico,,Higiénico,0.1343,4.22,111
+Bodegas Cayetano Del Pino,Precio y valor,-1.5473,0.0553,0.0,0.7749,0.307,-0.931,Básico,,Higiénico,0.072,3.516,15
+Bodegas Cayetano Del Pino,Vino y cata,-0.737,-0.1208,0.0077,0.4535,0.1481,-0.7184,Básico,,Deleitador,1.0,4.152,135
+Bodegas Cayetano Del Pino,Personal y trato,0.533,0.0144,0.1861,0.8867,0.1057,-0.9475,Básico,,Higiénico,0.0,4.353,71
+Bodegas Cayetano Del Pino,Instalaciones,-0.0815,-0.0023,0.7992,0.9825,0.0162,-0.9447,Básico,,Higiénico,0.0123,4.233,92
 Bodegas Delgado Zuleta,Precio y valor,-2.4766,-0.5119,0.0,0.0779,0.3658,-0.6574,Básico,,Mixto,0.6517,2.86,8
 Bodegas Delgado Zuleta,Personal y trato,-1.5631,0.1084,0.0,0.1502,0.2267,-0.8703,Básico,,Higiénico,0.2342,4.309,79
 Bodegas Delgado Zuleta,Visita y experiencia,-1.4775,0.1731,0.0,0.0353,0.2152,-0.7902,Básico,,Mixto,0.3912,4.334,164
 Bodegas Delgado Zuleta,Instalaciones,-1.114,0.0057,0.0,0.9387,0.1612,-0.9897,Básico,,Higiénico,0.0,4.218,139
 Bodegas Delgado Zuleta,Vino y cata,0.2032,0.0714,0.4436,0.3377,0.0312,-0.4798,Básico,,Deleitador,1.0,4.305,134
-Bodegas Fundador,Precio y valor,-2.1718,0.0423,0.0,0.5294,0.2775,-0.9617,Básico,-0.7894,Higiénico,0.0,4.002,92
-Bodegas Fundador,Organización y reserva,-1.4784,0.108,0.0,0.226,0.1894,-0.8639,Básico,-0.8057,Higiénico,0.274,3.877,64
-Bodegas Fundador,Personal y trato,-1.2815,0.1642,0.0,0.0,0.1651,-0.7729,Básico,-0.3359,Mixto,0.5286,4.469,545
-Bodegas Fundador,Visita y experiencia,-1.1399,0.2364,0.0,0.0,0.1487,-0.6565,Básico,-0.2832,Deleitador,0.8546,4.404,878
-Bodegas Fundador,Instalaciones,-1.079,0.0978,0.0,0.0043,0.1384,-0.8337,Básico,-0.6059,Mixto,0.3584,4.401,653
-Bodegas Fundador,Gastronomía y restauración,-0.4936,0.1217,0.0042,0.014,0.065,-0.6045,Básico,-0.4453,Deleitador,1.0,4.235,179
-Bodegas Fundador,Vino y cata,-0.1225,0.0194,0.2477,0.5891,0.0158,-0.7269,Básico,-0.7049,Mixto,0.6575,4.207,672
-Bodegas González Byass – Tío Pepe,Visita y experiencia,-1.5288,0.3055,0.0,0.0001,0.2655,-0.6669,Básico,-0.7191,Mixto,0.4395,3.79,805
-Bodegas González Byass – Tío Pepe,Vino y cata,-0.8519,0.1065,0.0,0.1147,0.1462,-0.7777,Básico,-0.8207,Higiénico,0.2873,3.561,634
-Bodegas González Byass – Tío Pepe,Organización y reserva,-0.6647,0.3909,0.0004,0.0126,0.1313,-0.2593,Básico,-0.1605,Deleitador,1.0,3.162,70
-Bodegas González Byass – Tío Pepe,Instalaciones,-0.6629,0.2496,0.0,0.0001,0.1206,-0.4529,Básico,-0.3747,Deleitador,0.7339,3.878,572
-Bodegas González Byass – Tío Pepe,Entorno y viñedo,-0.6142,0.0041,0.0954,0.9849,0.1046,-0.9866,Básico,-0.8702,Higiénico,0.0,3.688,25
-Bodegas González Byass – Tío Pepe,Personal y trato,-0.4696,0.2127,0.0001,0.0023,0.0878,-0.3765,Básico,-0.1418,Deleitador,0.8389,3.779,321
-Bodegas González Byass – Tío Pepe,Gastronomía y restauración,-0.4616,0.1499,0.0002,0.1235,0.0826,-0.5097,Básico,-0.4741,Mixto,0.6558,3.305,194
-Bodegas González Byass – Tío Pepe,Precio y valor,-0.3527,-0.0706,0.0053,0.4856,0.0613,-0.6665,Básico,-0.2737,Mixto,0.4401,3.202,177
-Bodegas Gutiérrez Colosía,Visita y experiencia,-1.0911,0.1559,0.0016,0.1418,0.2207,-0.75,Básico,,Higiénico,0.0545,4.237,153
-Bodegas Gutiérrez Colosía,Instalaciones,-1.0403,0.0969,0.0039,0.2958,0.2093,-0.8296,Básico,,Higiénico,0.0,4.195,113
-Bodegas Gutiérrez Colosía,Vino y cata,-1.0262,0.1309,0.0001,0.2716,0.2072,-0.7738,Básico,,Higiénico,0.0381,4.132,173
-Bodegas Gutiérrez Colosía,Organización y reserva,-0.6952,0.1381,0.2846,0.386,0.142,-0.6687,Básico,,Higiénico,0.1101,4.195,23
-Bodegas Gutiérrez Colosía,Personal y trato,-0.6274,0.1961,0.0554,0.0327,0.1316,-0.5237,Básico,,Higiénico,0.2092,4.332,89
-Bodegas Gutiérrez Colosía,Precio y valor,0.3369,0.1432,0.3008,0.2489,0.0733,-0.4036,Básico,,Higiénico,0.2914,3.952,39
-Bodegas Gutiérrez Colosía,Gastronomía y restauración,0.0175,0.0775,0.9524,0.5435,0.0159,0.6322,Entusiasmo,,Deleitador,1.0,3.918,41
-Bodegas Hidalgo – La Gitana,Personal y trato,-2.0964,0.0651,0.0,0.0605,0.2592,-0.9397,Básico,-0.8181,Higiénico,0.0294,4.491,317
-Bodegas Hidalgo – La Gitana,Precio y valor,-1.8981,0.0491,0.0,0.4639,0.2347,-0.9496,Básico,-0.7938,Higiénico,0.023,4.1,58
-Bodegas Hidalgo – La Gitana,Organización y reserva,-1.3712,0.0956,0.0,0.4258,0.1699,-0.8696,Básico,-0.8522,Higiénico,0.0753,3.757,24
-Bodegas Hidalgo – La Gitana,Gastronomía y restauración,-1.17,0.0183,0.0,0.7593,0.1446,-0.9692,Básico,-0.5416,Higiénico,0.0101,3.919,92
-Bodegas Hidalgo – La Gitana,Instalaciones,-0.7328,0.0057,0.0,0.873,0.0906,-0.9847,Básico,-0.9194,Higiénico,0.0,4.384,383
-Bodegas Hidalgo – La Gitana,Visita y experiencia,0.2797,0.3223,0.0909,0.0,0.0527,0.0708,Desempeño,0.4153,Deleitador,0.6905,4.422,594
-Bodegas Hidalgo – La Gitana,Entorno y viñedo,-0.1259,0.2694,0.9311,0.0611,0.0367,0.3631,Entusiasmo,0.9596,Deleitador,0.8817,4.309,14
-Bodegas Hidalgo – La Gitana,Vino y cata,-0.0264,0.0893,0.8508,0.0129,0.0115,0.544,Entusiasmo,-0.3164,Deleitador,1.0,4.339,418
-Bodegas Lustau,Visita y experiencia,-1.703,0.3009,0.0,0.0001,0.2373,-0.6997,Básico,-0.4771,Higiénico,0.1598,4.204,410
-Bodegas Lustau,Instalaciones,-1.3671,0.075,0.0,0.2628,0.1879,-0.896,Básico,-0.7689,Higiénico,0.0543,4.23,297
-Bodegas Lustau,Organización y reserva,-1.226,0.2778,0.0,0.0551,0.1725,-0.6306,Básico,-0.4613,Higiénico,0.1969,3.573,44
-Bodegas Lustau,Personal y trato,-0.8946,0.1798,0.0,0.0082,0.1252,-0.6653,Básico,-0.1453,Higiénico,0.1783,4.279,205
-Bodegas Lustau,Precio y valor,-0.6952,-0.001,0.003,0.9926,0.0954,-0.9971,Básico,-0.8528,Higiénico,0.0,3.901,61
-Bodegas Lustau,Gastronomía y restauración,0.5236,0.0454,0.157,0.8333,0.0721,-0.8406,Básico,-0.9875,Higiénico,0.0841,3.847,16
-Bodegas Lustau,Entorno y viñedo,0.4692,0.006,0.7125,0.9825,0.0644,-0.9749,Básico,-0.9613,Higiénico,0.0119,4.229,9
-Bodegas Lustau,Vino y cata,-0.024,0.3287,0.8863,0.0,0.0452,0.864,Entusiasmo,0.6984,Deleitador,1.0,4.126,384
-Bodegas Manuel Aragón,Personal y trato,-2.1386,0.1267,0.0,0.1296,0.2362,-0.8881,Básico,,Higiénico,0.0444,4.398,100
-Bodegas Manuel Aragón,Entorno y viñedo,-2.0323,-0.0587,0.1394,0.7266,0.2241,-0.9439,Básico,,Higiénico,0.0,4.364,20
-Bodegas Manuel Aragón,Instalaciones,-1.145,0.0442,0.0001,0.5996,0.1263,-0.9257,Básico,,Higiénico,0.0145,4.346,118
-Bodegas Manuel Aragón,Precio y valor,1.0535,-0.104,0.6393,0.4894,0.1167,-0.8202,Básico,,Higiénico,0.0986,4.395,23
-Bodegas Manuel Aragón,Vino y cata,-0.8219,0.1215,0.0049,0.1921,0.0916,-0.7424,Básico,,Higiénico,0.1606,4.376,169
-Bodegas Manuel Aragón,Visita y experiencia,-0.5825,0.2394,0.1362,0.0043,0.0694,-0.4174,Básico,,Mixto,0.4197,4.413,123
-Bodegas Manuel Aragón,Organización y reserva,0.2889,0.5492,0.505,0.0262,0.0684,0.3106,Entusiasmo,,Deleitador,1.0,3.686,11
-Bodegas Manuel Aragón,Gastronomía y restauración,-0.5822,0.184,0.3481,0.3376,0.0673,-0.5197,Básico,,Higiénico,0.3382,4.098,13
-Bodegas Osborne,Precio y valor,-1.2617,0.1036,0.0,0.2571,0.2391,-0.8483,Básico,-0.9251,Higiénico,0.0,3.81,126
-Bodegas Osborne,Personal y trato,-1.2081,0.2659,0.0,0.0001,0.2337,-0.6392,Básico,-0.3821,Higiénico,0.3008,4.151,255
-Bodegas Osborne,Visita y experiencia,-1.1026,0.3556,0.0,0.0,0.2188,-0.5122,Básico,-0.434,Mixto,0.4834,4.105,516
-Bodegas Osborne,Instalaciones,-0.7818,0.1538,0.0,0.0166,0.1505,-0.6713,Básico,-0.6704,Higiénico,0.2546,4.143,442
-Bodegas Osborne,Organización y reserva,-0.3487,0.2561,0.1903,0.2179,0.0817,-0.1532,Desempeño,0.2938,Deleitador,1.0,3.31,32
-Bodegas Osborne,Gastronomía y restauración,-0.2066,0.1105,0.4103,0.1852,0.0443,-0.3032,Básico,-0.2959,Deleitador,0.7841,4.14,146
-Bodegas Osborne,Vino y cata,-0.1555,0.0658,0.2723,0.3395,0.0319,-0.4054,Básico,-0.4595,Mixto,0.6371,3.914,399
+Bodegas Fundador,Precio y valor,-2.163,0.0456,0.0,0.4935,0.2747,-0.9587,Básico,-0.801,Higiénico,0.0,4.007,93
+Bodegas Fundador,Organización y reserva,-1.4507,0.1043,0.0,0.2404,0.1847,-0.8659,Básico,-0.8205,Higiénico,0.3018,3.877,64
+Bodegas Fundador,Personal y trato,-1.2633,0.1615,0.0,0.0,0.1617,-0.7734,Básico,-0.3191,Mixto,0.6026,4.473,554
+Bodegas Fundador,Visita y experiencia,-1.1453,0.242,0.0,0.0,0.1486,-0.6511,Básico,-0.2799,Deleitador,1.0,4.407,888
+Bodegas Fundador,Instalaciones,-1.0674,0.094,0.0,0.0055,0.1361,-0.8382,Básico,-0.6158,Mixto,0.3918,4.403,662
+Bodegas Fundador,Gastronomía y restauración,-0.6188,0.1269,0.0001,0.0093,0.0802,-0.6596,Básico,-0.5196,Deleitador,0.9725,4.221,184
+Bodegas Fundador,Vino y cata,-0.1081,0.0195,0.3044,0.5824,0.014,-0.6942,Básico,-0.6888,Deleitador,0.8598,4.209,676
+Bodegas González Byass – Tío Pepe,Visita y experiencia,-1.5127,0.3169,0.0,0.0,0.2623,-0.6536,Básico,-0.6912,Mixto,0.388,3.787,814
+Bodegas González Byass – Tío Pepe,Vino y cata,-0.8685,0.1049,0.0,0.1182,0.1485,-0.7844,Básico,-0.8205,Higiénico,0.1727,3.554,640
+Bodegas González Byass – Tío Pepe,Organización y reserva,-0.6737,0.3776,0.0003,0.0144,0.131,-0.2817,Básico,-0.2259,Deleitador,1.0,3.179,71
+Bodegas González Byass – Tío Pepe,Instalaciones,-0.6359,0.2545,0.0,0.0,0.1162,-0.4284,Básico,-0.3462,Deleitador,0.7586,3.881,580
+Bodegas González Byass – Tío Pepe,Entorno y viñedo,-0.6387,0.0374,0.0825,0.8602,0.1086,-0.8893,Básico,-0.9616,Higiénico,0.0,3.721,26
+Bodegas González Byass – Tío Pepe,Gastronomía y restauración,-0.5072,0.1517,0.0,0.1183,0.0898,-0.5395,Básico,-0.52,Mixto,0.5757,3.285,197
+Bodegas González Byass – Tío Pepe,Personal y trato,-0.4429,0.2128,0.0003,0.0021,0.0834,-0.3508,Básico,-0.0999,Deleitador,0.8863,3.777,323
+Bodegas González Byass – Tío Pepe,Precio y valor,-0.3478,-0.0707,0.0058,0.4842,0.0602,-0.662,Básico,-0.2693,Mixto,0.3742,3.202,177
+Bodegas Gutiérrez Colosía,Visita y experiencia,-1.091,0.1544,0.0016,0.144,0.2206,-0.7521,Básico,,Higiénico,0.0541,4.24,154
+Bodegas Gutiérrez Colosía,Instalaciones,-1.0393,0.0957,0.0038,0.3001,0.209,-0.8314,Básico,,Higiénico,0.0,4.2,114
+Bodegas Gutiérrez Colosía,Vino y cata,-1.0277,0.1298,0.0001,0.274,0.2074,-0.7758,Básico,,Higiénico,0.038,4.135,174
+Bodegas Gutiérrez Colosía,Organización y reserva,-0.6959,0.1395,0.2829,0.3796,0.1421,-0.6661,Básico,,Higiénico,0.1128,4.195,23
+Bodegas Gutiérrez Colosía,Personal y trato,-0.6273,0.1941,0.0548,0.0333,0.1315,-0.5273,Básico,,Higiénico,0.2074,4.335,90
+Bodegas Gutiérrez Colosía,Precio y valor,0.3358,0.1444,0.3012,0.2432,0.0732,-0.3985,Básico,,Higiénico,0.2953,3.952,39
+Bodegas Gutiérrez Colosía,Gastronomía y restauración,0.0178,0.0796,0.9514,0.5305,0.0163,0.6346,Entusiasmo,,Deleitador,1.0,3.918,41
+Bodegas Hidalgo – La Gitana,Personal y trato,-2.0986,0.0646,0.0,0.0594,0.2597,-0.9402,Básico,-0.8204,Higiénico,0.0304,4.491,320
+Bodegas Hidalgo – La Gitana,Precio y valor,-1.8976,0.0488,0.0,0.4641,0.2348,-0.9499,Básico,-0.7919,Higiénico,0.0241,4.1,58
+Bodegas Hidalgo – La Gitana,Organización y reserva,-1.3669,0.0861,0.0,0.4435,0.1694,-0.8815,Básico,-0.8201,Higiénico,0.0685,3.823,26
+Bodegas Hidalgo – La Gitana,Gastronomía y restauración,-1.1724,0.0162,0.0,0.7836,0.145,-0.9727,Básico,-0.5387,Higiénico,0.0093,3.928,93
+Bodegas Hidalgo – La Gitana,Instalaciones,-0.7333,0.0048,0.0,0.8917,0.0907,-0.9871,Básico,-0.9308,Higiénico,0.0,4.386,387
+Bodegas Hidalgo – La Gitana,Visita y experiencia,0.2777,0.3194,0.0912,0.0,0.0523,0.0698,Desempeño,0.4241,Deleitador,0.685,4.423,602
+Bodegas Hidalgo – La Gitana,Entorno y viñedo,-0.1221,0.2687,0.9328,0.0601,0.0365,0.3753,Entusiasmo,0.9595,Deleitador,0.8829,4.309,14
+Bodegas Hidalgo – La Gitana,Vino y cata,-0.0256,0.0897,0.8539,0.0114,0.0115,0.556,Entusiasmo,-0.3091,Deleitador,1.0,4.34,424
+Bodegas Luis Pérez,Gastronomía y restauración,1.2352,0.0193,0.8369,0.8642,0.2681,-0.9692,Básico,,Higiénico,0.0,4.594,17
+Bodegas Luis Pérez,Visita y experiencia,-0.7453,0.094,0.0042,0.1246,0.1631,-0.776,Básico,,Higiénico,0.2906,4.511,88
+Bodegas Luis Pérez,Entorno y viñedo,-0.7135,-0.112,0.1641,0.0816,0.1568,-0.7287,Básico,,Mixto,0.3618,4.571,52
+Bodegas Luis Pérez,Precio y valor,0.6814,0.0119,0.342,0.9285,0.1479,-0.9657,Básico,,Higiénico,0.0053,4.285,9
+Bodegas Luis Pérez,Instalaciones,0.5487,0.1055,0.0346,0.0924,0.1213,-0.6774,Básico,,Mixto,0.439,4.475,92
+Bodegas Luis Pérez,Vino y cata,-0.3067,0.1636,0.2115,0.0143,0.0755,-0.3044,Básico,,Deleitador,1.0,4.432,102
+Bodegas Luis Pérez,Personal y trato,0.309,-0.0298,0.2389,0.6596,0.0674,-0.8243,Básico,,Higiénico,0.218,4.395,40
+Bodegas Lustau,Visita y experiencia,-1.6951,0.3018,0.0,0.0001,0.236,-0.6977,Básico,-0.4713,Higiénico,0.1591,4.207,413
+Bodegas Lustau,Instalaciones,-1.3702,0.0773,0.0,0.2457,0.1881,-0.8931,Básico,-0.762,Higiénico,0.0544,4.235,300
+Bodegas Lustau,Organización y reserva,-1.2288,0.2783,0.0,0.0541,0.1727,-0.6307,Básico,-0.4641,Higiénico,0.195,3.573,44
+Bodegas Lustau,Personal y trato,-0.8984,0.1767,0.0,0.009,0.1255,-0.6713,Básico,-0.1494,Higiénico,0.1732,4.282,206
+Bodegas Lustau,Precio y valor,-0.6977,-0.0019,0.0029,0.9862,0.0956,-0.9946,Básico,-0.8584,Higiénico,0.0,3.901,61
+Bodegas Lustau,Gastronomía y restauración,0.5217,0.0468,0.1575,0.8278,0.0718,-0.8355,Básico,-0.9957,Higiénico,0.0852,3.847,16
+Bodegas Lustau,Entorno y viñedo,0.4746,0.0047,0.7087,0.9863,0.0651,-0.9805,Básico,-0.9645,Higiénico,0.0075,4.229,9
+Bodegas Lustau,Vino y cata,-0.0226,0.3294,0.8927,0.0,0.0452,0.8717,Entusiasmo,0.7014,Deleitador,1.0,4.129,387
+Bodegas Manuel Aragón,Personal y trato,-2.1509,0.1216,0.0,0.1436,0.2383,-0.893,Básico,,Higiénico,0.0354,4.398,100
+Bodegas Manuel Aragón,Entorno y viñedo,-2.0331,-0.0513,0.1382,0.7585,0.225,-0.9508,Básico,,Higiénico,0.0,4.364,20
+Bodegas Manuel Aragón,Instalaciones,-1.1348,0.0501,0.0001,0.5488,0.1256,-0.9154,Básico,,Higiénico,0.0216,4.349,119
+Bodegas Manuel Aragón,Precio y valor,1.0696,-0.1089,0.6333,0.4679,0.1189,-0.8152,Básico,,Higiénico,0.0829,4.395,23
+Bodegas Manuel Aragón,Vino y cata,-0.849,0.1276,0.0032,0.1686,0.095,-0.7387,Básico,,Higiénico,0.1297,4.365,171
+Bodegas Manuel Aragón,Visita y experiencia,-0.5684,0.2376,0.1443,0.0044,0.0681,-0.4105,Básico,,Higiénico,0.3304,4.413,123
+Bodegas Manuel Aragón,Gastronomía y restauración,-0.5636,0.1793,0.362,0.3487,0.0654,-0.5173,Básico,,Higiénico,0.265,4.098,13
+Bodegas Manuel Aragón,Organización y reserva,0.1059,0.5657,0.7746,0.0212,0.0637,0.6847,Entusiasmo,,Deleitador,1.0,3.571,12
+Bodegas Osborne,Precio y valor,-1.2627,0.1037,0.0,0.2552,0.2392,-0.8482,Básico,-0.9251,Higiénico,0.0,3.81,126
+Bodegas Osborne,Personal y trato,-1.2091,0.2648,0.0,0.0001,0.2336,-0.6407,Básico,-0.3787,Higiénico,0.2989,4.156,257
+Bodegas Osborne,Visita y experiencia,-1.1044,0.3484,0.0,0.0,0.2186,-0.5204,Básico,-0.4491,Mixto,0.4721,4.108,519
+Bodegas Osborne,Instalaciones,-0.7827,0.159,0.0,0.0126,0.1508,-0.6624,Básico,-0.6445,Higiénico,0.2677,4.147,445
+Bodegas Osborne,Organización y reserva,-0.3497,0.2564,0.188,0.2163,0.0818,-0.1539,Desempeño,0.296,Deleitador,1.0,3.31,32
+Bodegas Osborne,Gastronomía y restauración,-0.2066,0.1078,0.4092,0.1943,0.044,-0.3141,Básico,-0.3237,Deleitador,0.7692,4.14,146
+Bodegas Osborne,Vino y cata,-0.1561,0.0662,0.2692,0.3333,0.032,-0.4043,Básico,-0.4436,Mixto,0.6393,3.917,400
 Bodegas Real Tesoro & Valdespino,Precio y valor,-4.156,-0.0453,0.0,0.8048,0.4503,-0.9784,Básico,,Higiénico,0.0,4.011,14
 Bodegas Real Tesoro & Valdespino,Personal y trato,-2.7536,0.0729,0.2412,0.4571,0.2985,-0.9484,Básico,,Higiénico,0.0655,4.547,63
 Bodegas Real Tesoro & Valdespino,Instalaciones,-1.2814,0.1482,0.0002,0.0873,0.1398,-0.7927,Básico,,Mixto,0.4052,4.418,160
 Bodegas Real Tesoro & Valdespino,Vino y cata,-0.4735,0.0591,0.1879,0.4876,0.0517,-0.7779,Básico,,Mixto,0.4374,4.187,115
 Bodegas Real Tesoro & Valdespino,Visita y experiencia,-0.3527,0.0258,0.4824,0.7573,0.0383,-0.8636,Básico,,Higiénico,0.2505,4.369,121
 Bodegas Real Tesoro & Valdespino,Gastronomía y restauración,-0.1885,0.0595,0.7701,0.7856,0.0214,-0.52,Básico,,Deleitador,1.0,3.973,11
-Bodegas Tradición,Organización y reserva,-2.3491,0.35,0.0,0.0204,0.2646,-0.7407,Básico,,Mixto,0.5002,3.556,22
-Bodegas Tradición,Precio y valor,-1.8612,0.1082,0.0,0.3088,0.2077,-0.8902,Básico,,Higiénico,0.0462,3.752,39
-Bodegas Tradición,Gastronomía y restauración,-1.7754,-0.0882,0.0,0.5527,0.1981,-0.9054,Básico,,Higiénico,0.0,3.798,18
-Bodegas Tradición,Vino y cata,-1.4771,0.1287,0.0,0.1084,0.1652,-0.8397,Básico,,Higiénico,0.1994,4.337,210
-Bodegas Tradición,Personal y trato,0.7762,0.0896,0.3513,0.2033,0.0871,-0.793,Básico,,Mixto,0.3413,4.482,104
-Bodegas Tradición,Visita y experiencia,-0.4024,0.0875,0.1084,0.2624,0.0459,-0.6429,Básico,,Deleitador,0.7973,4.341,204
-Bodegas Tradición,Instalaciones,0.2719,0.0731,0.3399,0.2823,0.0314,-0.5761,Básico,,Deleitador,1.0,4.259,161
-Bodegas Williams & Humbert Sau,Personal y trato,-28.5326,0.5192,0.0,0.0006,0.858,-0.9643,Básico,,Higiénico,0.0,4.561,23
-Bodegas Williams & Humbert Sau,Instalaciones,-2.3248,-0.1317,0.0,0.3103,0.07,-0.8928,Básico,,Higiénico,0.0478,4.503,51
-Bodegas Williams & Humbert Sau,Vino y cata,-2.1706,0.1552,0.0,0.219,0.0654,-0.8666,Básico,,Higiénico,0.0653,4.304,48
-Bodegas Williams & Humbert Sau,Visita y experiencia,-0.0632,0.2072,0.871,0.1119,0.0065,0.5325,Entusiasmo,,Deleitador,1.0,4.229,44
-Bodegas Álvaro Domecq,Visita y experiencia,-2.2501,0.2409,0.0,0.003,0.366,-0.8066,Básico,,Higiénico,0.1163,4.367,220
-Bodegas Álvaro Domecq,Precio y valor,-2.0917,0.1524,0.0,0.1899,0.3392,-0.8642,Básico,,Higiénico,0.0735,3.953,21
-Bodegas Álvaro Domecq,Vino y cata,-0.7411,0.0139,0.0002,0.8107,0.1199,-0.9632,Básico,,Higiénico,0.0,4.276,161
-Bodegas Álvaro Domecq,Personal y trato,-0.4511,0.0785,0.1368,0.1589,0.0741,-0.7036,Básico,,Higiénico,0.1926,4.464,118
-Bodegas Álvaro Domecq,Gastronomía y restauración,-0.1383,-0.3108,0.6809,0.049,0.055,0.3842,Entusiasmo,,Deleitador,1.0,3.759,12
-Bodegas Álvaro Domecq,Instalaciones,0.1689,0.0882,0.4773,0.1247,0.0308,-0.3137,Básico,,Mixto,0.482,4.236,118
-Bodegas Álvaro Domecq,Organización y reserva,-0.0919,-0.0083,0.7292,0.9556,0.0149,-0.835,Básico,,Higiénico,0.0951,3.514,19
+Bodegas Tradición,Organización y reserva,-2.349,0.3498,0.0,0.0197,0.2648,-0.7408,Básico,,Mixto,0.4898,3.556,22
+Bodegas Tradición,Precio y valor,-1.8617,0.107,0.0,0.3107,0.2079,-0.8913,Básico,,Higiénico,0.0415,3.752,39
+Bodegas Tradición,Gastronomía y restauración,-1.7755,-0.0883,0.0,0.5499,0.1982,-0.9053,Básico,,Higiénico,0.0,3.798,18
+Bodegas Tradición,Vino y cata,-1.4745,0.1294,0.0,0.1038,0.165,-0.8387,Básico,,Higiénico,0.1983,4.34,213
+Bodegas Tradición,Personal y trato,0.7764,0.0878,0.348,0.207,0.0871,-0.7969,Básico,,Higiénico,0.3229,4.485,105
+Bodegas Tradición,Visita y experiencia,-0.4013,0.0887,0.1072,0.2518,0.0458,-0.6378,Básico,,Deleitador,0.7965,4.344,207
+Bodegas Tradición,Instalaciones,0.27,0.0741,0.3404,0.2695,0.0312,-0.5695,Básico,,Deleitador,1.0,4.261,162
+Bodegas Williams & Humbert Sau,Personal y trato,-28.5044,0.5174,0.0,0.0006,0.8578,-0.9643,Básico,,Higiénico,0.0,4.561,23
+Bodegas Williams & Humbert Sau,Instalaciones,-2.3251,-0.1298,0.0,0.3131,0.0701,-0.8943,Básico,,Higiénico,0.0471,4.5,52
+Bodegas Williams & Humbert Sau,Vino y cata,-2.1717,0.1575,0.0,0.2076,0.0655,-0.8648,Básico,,Higiénico,0.0669,4.309,49
+Bodegas Williams & Humbert Sau,Visita y experiencia,-0.0656,0.2099,0.8653,0.1036,0.0066,0.5239,Entusiasmo,,Deleitador,1.0,4.232,45
+Bodegas Álvaro Domecq,Precio y valor,-2.3395,0.063,0.0,0.5929,0.3786,-0.9475,Básico,,Higiénico,0.0,3.934,22
+Bodegas Álvaro Domecq,Visita y experiencia,-2.2129,0.2934,0.0,0.0004,0.3611,-0.7658,Básico,,Higiénico,0.1078,4.377,236
+Bodegas Álvaro Domecq,Vino y cata,-0.6862,0.0441,0.0007,0.446,0.1112,-0.8792,Básico,,Higiénico,0.0405,4.29,170
+Bodegas Álvaro Domecq,Personal y trato,-0.3334,0.0868,0.2843,0.1179,0.0557,-0.5871,Básico,,Higiénico,0.2138,4.471,127
+Bodegas Álvaro Domecq,Gastronomía y restauración,0.045,-0.2989,0.896,0.0663,0.0489,0.7385,Entusiasmo,,Deleitador,1.0,3.759,12
+Bodegas Álvaro Domecq,Instalaciones,0.1625,0.1117,0.5072,0.0518,0.0319,-0.1853,Desempeño,,Mixto,0.4521,4.253,124
+Bodegas Álvaro Domecq,Organización y reserva,-0.0658,0.0405,0.81,0.7834,0.0125,-0.2381,Básico,,Mixto,0.4208,3.533,20
